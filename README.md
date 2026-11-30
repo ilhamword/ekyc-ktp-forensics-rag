@@ -53,6 +53,27 @@ flowchart LR
   RAG -.->|Policy + Totals Only| LLM
 ```
 
+![On-Premise e-KYC System Architecture](docs/images/ekyc-process-flow.png)
+
+### Visual Walkthrough
+
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <img src="docs/images/ekyc-admin-dashboard.png" alt="Admin Audit & Analytics Dashboard" /><br />
+      <sub><b>Admin Audit Portal & Telemetry</b></sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/images/ekyc-dukcapil-sync.png" alt="Dukcapil Kemendagri & Forensics Verification" /><br />
+      <sub><b>Kemendagri 38/514/7,285 & ELA Forensics</b></sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/images/ekyc-rag-compliance-chat.png" alt="PII-Isolated Compliance RAG Copilot" /><br />
+      <sub><b>Compliance RAG Copilot (POJK & UU PDP)</b></sub>
+    </td>
+  </tr>
+</table>
+
 ---
 
 ## Key Engineering Capabilities
