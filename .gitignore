@@ -1,0 +1,36 @@
+# Python virtual environments & bytecode
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment variables & local config secrets
+.env
+.env.*
+!.env.example
+webhook_config.json
+
+# IDE & OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Runtime uploads, generated databases, logs & sample outputs
+uploads/*
+static/*
+*.db
+*.sqlite
+*.sqlite3
+*.log
+sample_audit_certificate.pdf
+
+# Large downloadable ML weights & generated local vector index cache
+# Run `python setup_assets.py` after cloning to download/build these locally
+models/*.task
+models/*.onnx
+models/*.pth
+data/faiss_store/

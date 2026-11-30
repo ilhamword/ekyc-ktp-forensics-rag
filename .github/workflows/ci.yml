@@ -1,0 +1,53 @@
+name: CI Sanity & Compliance Checks
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  syntax-and-dataset-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile-check all Python modules
+        run: |
+          python -m py_compile \
+            main.py \
+            ekyc_ktp_service.py \
+            dukcapil_wilayah.py \
+            rag_knowledge_service.py \
+            ekyc_database.py \
+            pdf_certificate_service.py \
+            create_master_compliance_pdf.py \
+            setup_assets.py \
+            tests/test_security_and_rag.py
+
+      - name: Verify Kemendagri 38/514/7,285 dataset & region validation
+        run: |
+          python - << 'EOF'
+          import dukcapil_wilayah
+
+          stats = dukcapil_wilayah.get_dataset_stats()
+          assert stats["provinsi"] == 38, f"Expected 38 provinces, got {stats}"
+          assert stats["kabkota"] == 514, f"Expected 514 regencies, got {stats}"
+          assert stats["kecamatan"] >= 7000, f"Expected >= 7000 districts, got {stats}"
+
+          ok = dukcapil_wilayah.verify_region_consistency(
+              "3171010101900001",
+              provinsi_fisik="DKI JAKARTA",
+              kabupaten_fisik="KOTA ADMINISTRASI JAKARTA PUSAT",
+          )
+          assert ok["is_region_consistent"], ok
+
+          bad = dukcapil_wilayah.verify_region_consistency("9999990101900001", provinsi_fisik="JAWA BARAT")
+          assert not bad["is_region_consistent"], bad
+          print("Dataset & Dukcapil checks passed:", stats)
+          EOF

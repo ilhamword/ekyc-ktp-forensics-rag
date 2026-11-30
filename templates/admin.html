@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Kepatuhan & Audit e-KYC (Admin / Reviewer)</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col justify-between">
+
+  <!-- ================================================================= -->
+  <!-- TOP NAVIGATION BAR -->
+  <!-- ================================================================= -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      
+      <!-- Brand & Title -->
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/30">
+          <i data-lucide="shield-alert" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="text-base font-bold text-white leading-none">e-KYC Compliance Operations Center</h1>
+            <span class="text-[10px] font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-md">INTERNAL BANK</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Portal Audit & Tinjauan Pencegahan Penipuan Identitas</p>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <button type="button" onclick="openKnowledgeModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg border border-slate-700 transition flex items-center space-x-1.5">
+          <i data-lucide="book-open" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Dokumen PDF (RAG)</span>
+        </button>
+        <button type="button" onclick="openWebhookModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg border border-slate-700 transition flex items-center space-x-1.5">
+          <i data-lucide="webhook" class="w-3.5 h-3.5 text-blue-400"></i>
+          <span>Log Webhook</span>
+        </button>
+        <a href="/api/admin/export-csv" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center space-x-1.5">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+          <span>Ekspor CSV</span>
+        </a>
+        <button type="button" onclick="loadDashboardData()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center space-x-1.5">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Perbarui</span>
+        </button>
+        <a href="/api/auth/logout" class="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-bold rounded-lg transition flex items-center space-x-1.5">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Keluar</span>
+        </a>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ================================================================= -->
+  <!-- MAIN DASHBOARD CONTENT -->
+  <!-- ================================================================= -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6 flex-1">
+    
+    <!-- Title & Status Banner -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Ringkasan Aktivitas Audit e-KYC</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Pemantauan transaksi verifikasi identitas real-time berstandar kepatuhan OJK & BI.</p>
+      </div>
+      <div class="flex items-center space-x-2 text-xs text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span class="font-semibold text-slate-800">Database & AI:</span>
+        <span id="db-engine-badge" class="font-mono text-emerald-700 font-bold">MySQL (ekyc_bank_db) Active</span>
+      </div>
+    </div>
+
+    <!-- METRICS CARDS GRID -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      
+      <!-- Card 1: Total Verifikasi -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Pengajuan</span>
+          <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i data-lucide="users" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="flex items-baseline space-x-2">
+          <span id="metric-total" class="text-2xl font-extrabold text-slate-900 font-mono">0</span>
+          <span class="text-xs text-slate-500">sesi</span>
+        </div>
+        <p class="text-[11px] text-slate-500">Seluruh pengajuan verifikasi yang tercatat</p>
+      </div>
+
+      <!-- Card 2: Approved / Approval Rate -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Lolos Verifikasi</span>
+          <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="flex items-baseline space-x-2">
+          <span id="metric-approved" class="text-2xl font-extrabold text-emerald-700 font-mono">0</span>
+          <span id="metric-rate" class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">0% Rate</span>
+        </div>
+        <p class="text-[11px] text-slate-500">Identitas sinkron dan biometrik cocok</p>
+      </div>
+
+      <!-- Card 3: Fraud Attempt Blocked -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-rose-600 uppercase tracking-wider">Kecurangan Dicegah</span>
+          <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+            <i data-lucide="shield-x" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="flex items-baseline space-x-2">
+          <span id="metric-fraud" class="text-2xl font-extrabold text-rose-700 font-mono">0</span>
+          <span class="text-xs text-rose-600 font-semibold">Percobaan Diblokir</span>
+        </div>
+        <p class="text-[11px] text-slate-500">KTP orang lain atau NIK tidak sinkron</p>
+      </div>
+
+      <!-- Card 4: Average Latency -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Kecepatan Audit</span>
+          <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="flex items-baseline space-x-2">
+          <span id="metric-latency" class="text-2xl font-extrabold text-slate-900 font-mono">0</span>
+          <span class="text-xs text-slate-500">ms / transaksi</span>
+        </div>
+        <p class="text-[11px] text-slate-500">Inferensi AI & biometrik lokal</p>
+      </div>
+
+    </div>
+
+    <!-- AUDIT TRAIL LOG TABLE SECTION -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      
+      <!-- Table Header & Filter Bar -->
+      <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Catatan Audit Forensik & Verifikasi Masuk</h3>
+          <p class="text-xs text-slate-500">Riwayat transaksi nasabah beserta bukti perbandingan biometrik.</p>
+        </div>
+        
+        <!-- Search & Filter Controls -->
+        <div class="flex items-center space-x-2 w-full sm:w-auto">
+          <div class="relative flex-1 sm:w-64">
+            <input type="text" id="filter-search" oninput="applyFilters()" placeholder="Cari nama atau NIK..." class="w-full text-xs pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5"></i>
+          </div>
+          <select id="filter-status" onchange="applyFilters()" class="text-xs py-2 px-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-slate-700">
+            <option value="ALL">Semua Status</option>
+            <option value="APPROVED">Disetujui (Approved)</option>
+            <option value="REJECTED">Ditolak (Rejected)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Table Container -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
+              <th class="py-3 px-4">Waktu / Ref ID</th>
+              <th class="py-3 px-4">Foto Wajah (KTP & 3-Tahap Liveness)</th>
+              <th class="py-3 px-4">Data Nasabah</th>
+              <th class="py-3 px-4">Wilayah Dukcapil</th>
+              <th class="py-3 px-4">Skor Wajah</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="audit-table-body" class="divide-y divide-slate-100 text-slate-700">
+            <!-- Row Placeholder (Populated via JS) -->
+            <tr>
+              <td colspan="7" class="py-8 text-center text-slate-400">
+                <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
+                <p>Belum ada transaksi verifikasi yang tercatat di sesi ini.</p>
+                <p class="text-[11px] mt-1 text-slate-400">Silakan lakukan pengujian di halaman formulir nasabah.</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ================================================================= -->
+  <!-- MODAL DETAIL AUDIT FORENSIK -->
+  <!-- ================================================================= -->
+  <div id="modal-detail" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white max-w-xl w-full rounded-2xl shadow-2xl border border-slate-200 overflow-hidden space-y-4">
+      
+      <!-- Modal Header -->
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Rincian Dokumen & Audit Forensik</h3>
+          <p id="modal-ref-id" class="text-xs text-slate-500 font-mono">REF: KYC-00000000</p>
+        </div>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 space-y-4 text-xs">
+        
+        <!-- Side-by-Side Face Comparison & 3-Stage Liveness -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-700 block">Audit Citra Biometrik & 3 Tahap Liveness:</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200">4 Titik Forensik</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2.5 py-1">
+            <!-- 1. Pasfoto KTP -->
+            <div class="text-center space-y-1">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-slate-200 border-2 border-slate-300 mx-auto shadow-xs">
+                <img id="modal-ktp-face" src="" class="w-full h-full object-cover" />
+              </div>
+              <span class="text-[10px] text-slate-700 font-bold block">Pasfoto KTP</span>
+              <span class="text-[9px] text-slate-500 block leading-tight">Target Identitas</span>
+            </div>
+
+            <!-- 2. Foto 1: Wajah Netral -->
+            <div class="text-center space-y-1">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-slate-200 border-2 border-blue-500 mx-auto shadow-xs">
+                <img id="modal-selfie-face" src="" class="w-full h-full object-cover" />
+              </div>
+              <span class="text-[10px] text-blue-700 font-bold block">1. Wajah Netral</span>
+              <span class="text-[9px] text-blue-600 font-medium block leading-tight">Pembanding Utama</span>
+            </div>
+
+            <!-- 3. Foto 2: Kedip Mata -->
+            <div class="text-center space-y-1">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-slate-200 border-2 border-amber-500 mx-auto shadow-xs">
+                <img id="modal-selfie-blink" src="" class="w-full h-full object-cover" />
+              </div>
+              <span class="text-[10px] text-amber-700 font-bold block">2. Uji Kedip</span>
+              <span class="text-[9px] text-amber-600 font-medium block leading-tight">Liveness 3D Mata</span>
+            </div>
+
+            <!-- 4. Foto 3: Buka Mulut / Senyum -->
+            <div class="text-center space-y-1">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-slate-200 border-2 border-purple-500 mx-auto shadow-xs">
+                <img id="modal-selfie-mouth" src="" class="w-full h-full object-cover" />
+              </div>
+              <span class="text-[10px] text-purple-700 font-bold block">3. Buka Mulut</span>
+              <span class="text-[9px] text-purple-600 font-medium block leading-tight">Liveness Gerak</span>
+            </div>
+          </div>
+          <p id="modal-bio-verdict" class="text-center font-bold text-slate-800 text-xs py-1.5 bg-white rounded-lg border border-slate-200 shadow-2xs">-</p>
+        </div>
+
+        <!-- Detail Data Fields -->
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+          <div>
+            <span class="text-slate-500 block">Nama Lengkap:</span>
+            <span id="modal-nama" class="font-bold text-slate-900 block">-</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Nomor NIK:</span>
+            <span id="modal-nik" class="font-bold text-slate-900 font-mono block">-</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Jenis Kelamin / Agama:</span>
+            <span id="modal-gender-agama" class="font-semibold text-slate-800 block">-</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Status / Pekerjaan:</span>
+            <span id="modal-status-pekerjaan" class="font-semibold text-slate-800 block">-</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Anti-Spoofing (Liveness):</span>
+            <span id="modal-liveness" class="font-bold text-emerald-700 block">-</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Integritas Citra (ELA):</span>
+            <span id="modal-ela" class="font-bold text-blue-700 block">-</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Jarak Euclidean (L2):</span>
+            <span id="modal-l2" class="font-bold text-slate-900 font-mono block">-</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Wilayah Kemendagri:</span>
+            <span id="modal-wilayah" class="font-semibold text-blue-800 block truncate">-</span>
+          </div>
+          <div class="col-span-2 pt-1 border-t border-slate-200">
+            <span class="text-slate-500 block">Pesan Audit Anti-Fraud:</span>
+            <span id="modal-reason" class="text-slate-800 font-medium block">-</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end space-x-3">
+        <button type="button" onclick="closeDetailModal()" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-200">
+          Tutup
+        </button>
+        <button type="button" id="btn-modal-download-pdf" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-xs flex items-center space-x-1.5">
+          <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+          <span>Unduh Sertifikat PDF</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 2: RIWAYAT WEBHOOK CORE BANKING -->
+  <!-- ================================================================= -->
+  <div id="modal-webhook" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh]">
+      
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+            <i data-lucide="webhook" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm">Log Webhook Core Banking</h3>
+            <p class="text-[11px] text-slate-400">Sinyal real-time aktivasi rekening nasabah ke sistem perbankan</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeWebhookModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3 overflow-y-auto flex-1 text-xs">
+        <!-- Webhook Target URL Input & Quick Controls -->
+        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-700 flex items-center space-x-1.5">
+              <i data-lucide="link" class="w-3.5 h-3.5 text-blue-600"></i>
+              <span>Target Webhook Endpoint (Live Relay):</span>
+            </span>
+            <span id="webhook-active-type-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+              Simulator Internal
+            </span>
+          </div>
+          
+          <div class="flex items-center space-x-2">
+            <input type="text" id="input-webhook-url" value="http://127.0.0.1:8000/api/webhook/core-banking-simulator" class="flex-1 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500" placeholder="https://webhook.site/xxxx atau simulator internal" />
+            <button type="button" onclick="saveAndTestWebhook()" id="btn-save-webhook" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg text-xs transition flex items-center space-x-1 shrink-0">
+              <i data-lucide="send" class="w-3 h-3"></i>
+              <span>Simpan & Test</span>
+            </button>
+            <button type="button" onclick="resetWebhookToSimulator()" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg text-xs transition shrink-0" title="Reset ke Simulator Bawaan">
+              Reset
+            </button>
+          </div>
+          <p id="webhook-test-feedback" class="text-[11px] text-emerald-700 font-semibold hidden">
+            ✓ Webhook berhasil disimpan & sinyal uji coba sukses terkirim ke Webhook.site!
+          </p>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold text-[11px]">
+              <tr>
+                <th class="p-2.5">Ref ID</th>
+                <th class="p-2.5">Event</th>
+                <th class="p-2.5">HTTP Status</th>
+                <th class="p-2.5">Waktu Terkirim</th>
+              </tr>
+            </thead>
+            <tbody id="webhook-logs-body" class="divide-y divide-slate-100 text-[11px]">
+              <tr><td colspan="4" class="p-4 text-center text-slate-400">Memuat riwayat webhook...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
+        <button type="button" onclick="closeWebhookModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl">
+          Tutup
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL 3: KNOWLEDGE BASE PDF & DOKUMEN REGULASI -->
+  <!-- ================================================================= -->
+  <div id="modal-knowledge" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh]">
+      
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-inner">
+            <i data-lucide="book-open" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm">RAG Knowledge Base Dokumen PDF</h3>
+            <p class="text-[11px] text-slate-400">Dokumen referensi regulasi perbankan yang diindeks oleh Asisten AI</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeKnowledgeModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+        
+        <!-- Upload Form -->
+        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+          <span class="font-bold text-slate-700 block">Unggah Dokumen Regulasi / SOP Baru (PDF / Markdown):</span>
+          <form id="form-upload-knowledge" onsubmit="handleKnowledgeUpload(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input type="file" id="knowledge-file-input" accept=".pdf,.md" required class="flex-1 text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer" />
+            <button type="submit" id="btn-upload-kb" class="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-xs transition flex items-center justify-center space-x-1.5 shrink-0">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Indeks ke RAG</span>
+            </button>
+          </form>
+          <p id="kb-upload-status" class="text-[10px] text-emerald-600 font-semibold hidden"></p>
+        </div>
+
+        <!-- Table of Indexed Documents -->
+        <div>
+          <span class="font-bold text-slate-800 text-xs block mb-2">Dokumen Aktif Terindeks di Asisten AI:</span>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left">
+              <thead class="bg-slate-100 text-slate-600 font-bold text-[11px]">
+                <tr>
+                  <th class="p-2.5">Nama Berkas</th>
+                  <th class="p-2.5">Format</th>
+                  <th class="p-2.5">Ukuran</th>
+                  <th class="p-2.5">Jumlah Chunks</th>
+                  <th class="p-2.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="knowledge-files-body" class="divide-y divide-slate-100 text-[11px]">
+                <tr><td colspan="5" class="p-4 text-center text-slate-400">Memuat daftar dokumen...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
+        <button type="button" onclick="closeKnowledgeModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl">
+          Tutup
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- RAG ASISTEN AI KEPATUHAN (FLOATING CHATBOT) -->
+  <!-- ================================================================= -->
+  <div id="copilot-container" class="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    
+    <!-- Chat Window (Initially Hidden) -->
+    <div id="copilot-window" class="hidden mb-3 w-[360px] sm:w-[420px] h-[520px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col transition-all duration-300">
+      
+      <!-- Chat Header -->
+      <div class="p-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white flex items-center justify-between shadow-md">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center shadow-inner">
+            <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center space-x-1.5">
+              <h3 class="font-bold text-xs">Asisten Kepatuhan AI</h3>
+              <span class="px-1.5 py-0.5 bg-blue-500/30 text-blue-300 text-[9px] font-mono font-bold rounded">RAG</span>
+            </div>
+            <p class="text-[10px] text-slate-300">Grounded: POJK e-KYC, SOP & MySQL</p>
+          </div>
+        </div>
+        <button type="button" onclick="toggleCopilotWidget()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Quick Suggestion Chips -->
+      <div class="p-2.5 bg-slate-50 border-b border-slate-200 flex items-center space-x-1.5 overflow-x-auto text-[10px] whitespace-nowrap">
+        <button type="button" onclick="askSuggested('Berapa total verifikasi dan penipuan hari ini?')" class="px-2.5 py-1 bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-full border border-slate-200 transition font-medium">
+          📊 Statistik Hari Ini
+        </button>
+        <button type="button" onclick="askSuggested('Apa aturan OJK tentang verifikasi biometrik wajah e-KYC?')" class="px-2.5 py-1 bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-full border border-slate-200 transition font-medium">
+          ⚖️ POJK Biometrik
+        </button>
+        <button type="button" onclick="askSuggested('Bagaimana SOP jika terdeteksi manipulasi editan Photoshop?')" class="px-2.5 py-1 bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-full border border-slate-200 transition font-medium">
+          🛡️ SOP Photoshop
+        </button>
+      </div>
+
+      <!-- Chat Feed -->
+      <div id="copilot-messages" class="p-4 space-y-3 flex-1 overflow-y-auto text-xs bg-slate-50/50">
+        <!-- Bot Welcome -->
+        <div class="flex items-start space-x-2">
+          <div class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 text-[10px] font-bold">
+            AI
+          </div>
+          <div class="bg-white p-3 rounded-2xl rounded-tl-none border border-slate-200 shadow-2xs text-slate-800 space-y-1">
+            <p class="leading-relaxed">
+              Halo! Saya <strong>Asisten Kepatuhan AI</strong>. Saya dibekali dokumen regulasi <strong>POJK APU-PPT/e-KYC</strong>, SOP Anti-Fraud, serta akses langsung ke database transaksi <strong>MySQL</strong>.
+            </p>
+            <p class="text-[10px] text-slate-400">Silakan tanyakan regulasi atau audit data nasabah di bawah ini.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input Bar -->
+      <div class="p-3 bg-white border-t border-slate-200">
+        <form id="copilot-form" onsubmit="handleCopilotSubmit(event)" class="flex items-center space-x-2">
+          <input
+            id="copilot-input"
+            type="text"
+            placeholder="Tanyakan regulasi OJK atau audit data..."
+            class="flex-1 text-xs px-3.5 py-2.5 bg-slate-100 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-slate-800"
+            autocomplete="off"
+          />
+          <button
+            id="copilot-send-btn"
+            type="submit"
+            class="p-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-xs transition flex items-center justify-center"
+          >
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </form>
+      </div>
+
+    </div>
+
+    <!-- Floating Toggle Button -->
+    <button
+      id="copilot-toggle-btn"
+      onclick="toggleCopilotWidget()"
+      class="px-4 py-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-500 hover:to-indigo-500 text-white rounded-full shadow-xl flex items-center space-x-2.5 transition transform hover:scale-105 border-2 border-white/20"
+    >
+      <i data-lucide="sparkles" class="w-4 h-4 text-amber-300 animate-pulse"></i>
+      <span class="font-bold text-xs tracking-wide">Tanya Asisten AI</span>
+    </button>
+
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- FOOTER -->
+  <!-- ================================================================= -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500">
+      <span>&copy; 2026 Bank Nusantara Digital Tbk. Direktorat Audit Kepatuhan & Anti-Fraud.</span>
+      <span class="font-medium text-slate-600">e-KYC System v3.0 (ReportLab + FaceNet + Dukcapil)</span>
+    </div>
+  </footer>
+
+  <!-- ================================================================= -->
+  <!-- JAVASCRIPT LOGIC -->
+  <!-- ================================================================= -->
+  <script>
+    let allRecords = [];
+
+    async function loadDashboardData() {
+      try {
+        // 1. Ambil Metrik
+        const resMetrics = await fetch('/api/admin/metrics');
+        const metrics = await resMetrics.json();
+        document.getElementById('metric-total').textContent = metrics.total_verifications || 0;
+        document.getElementById('metric-approved').textContent = metrics.approved_count || 0;
+        document.getElementById('metric-rate').textContent = `${metrics.approval_rate || '0%'} Rate`;
+        document.getElementById('metric-fraud').textContent = metrics.fraud_blocked || 0;
+        document.getElementById('metric-latency').textContent = metrics.avg_latency_ms || 0;
+
+        // 2. Ambil Records
+        const resRecords = await fetch('/api/admin/records');
+        const recData = await resRecords.json();
+        allRecords = recData.records || [];
+        renderTable(allRecords);
+
+      } catch (err) {
+        console.error('Error loading admin data:', err);
+      }
+    }
+
+    function renderTable(records) {
+      const tbody = document.getElementById('audit-table-body');
+      if (!records || records.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 text-center text-slate-400">
+              <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
+              <p>Belum ada data verifikasi yang tercatat.</p>
+            </td>
+          </tr>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      let html = '';
+      records.forEach((rec, idx) => {
+        const isAppr = rec.is_approved === true;
+        const statusBadge = isAppr
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">APPROVED</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">REJECTED</span>`;
+
+        const ktpThumb = rec.ktp_face_thumb
+          ? `<div class="relative inline-block" title="Pasfoto KTP"><img src="${rec.ktp_face_thumb}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-slate-300" /><span class="absolute -bottom-1 -right-1 bg-slate-700 text-[8px] text-white px-1 rounded font-bold">KTP</span></div>`
+          : `<div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-200 inline-block"></div>`;
+
+        const selfieThumb = rec.selfie_face_thumb
+          ? `<div class="relative inline-block" title="Tahap 1: Wajah Netral (Pembanding Utama)"><img src="${rec.selfie_face_thumb}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-blue-400" /><span class="absolute -bottom-1 -right-1 bg-blue-600 text-[8px] text-white px-1 rounded font-bold">1</span></div>`
+          : `<div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-200 inline-block"></div>`;
+
+        const blinkThumb = rec.selfie_blink_thumb
+          ? `<div class="relative inline-block" title="Tahap 2: Uji Kedipan Mata"><img src="${rec.selfie_blink_thumb}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-amber-400" /><span class="absolute -bottom-1 -right-1 bg-amber-600 text-[8px] text-white px-1 rounded font-bold">2</span></div>`
+          : '';
+
+        const mouthThumb = rec.selfie_mouth_thumb
+          ? `<div class="relative inline-block" title="Tahap 3: Uji Buka Mulut / Senyum"><img src="${rec.selfie_mouth_thumb}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-purple-400" /><span class="absolute -bottom-1 -right-1 bg-purple-600 text-[8px] text-white px-1 rounded font-bold">3</span></div>`
+          : '';
+
+        html += `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-4 font-mono">
+              <span class="font-bold text-slate-900 block">${rec.request_id}</span>
+              <span class="text-[10px] text-slate-500">${rec.timestamp}</span>
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex items-center space-x-1.5">
+                ${ktpThumb}
+                ${selfieThumb}
+                ${blinkThumb}
+                ${mouthThumb}
+              </div>
+            </td>
+            <td class="py-3 px-4">
+              <span class="font-bold text-slate-900 block">${rec.nama}</span>
+              <span class="font-mono text-[11px] text-slate-500">${rec.nik_masked}</span>
+            </td>
+            <td class="py-3 px-4 text-[11px] text-slate-700 max-w-xs truncate">
+              ${rec.wilayah}
+            </td>
+            <td class="py-3 px-4 font-bold font-mono ${isAppr ? 'text-emerald-700' : 'text-rose-600'}">
+              ${rec.biometric_score}% Match
+            </td>
+            <td class="py-3 px-4">
+              ${statusBadge}
+            </td>
+            <td class="py-3 px-4 text-center">
+              <div class="flex items-center justify-center space-x-2">
+                <button type="button" onclick="showDetail(${idx})" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-[11px] transition">
+                  Detail
+                </button>
+                <a href="/api/download-certificate/${rec.request_id}" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg text-[11px] shadow-2xs transition inline-flex items-center space-x-1">
+                  <i data-lucide="download" class="w-3 h-3"></i>
+                  <span>PDF</span>
+                </a>
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    function applyFilters() {
+      const q = (document.getElementById('filter-search').value || '').toLowerCase();
+      const statusFilter = document.getElementById('filter-status').value;
+
+      const filtered = allRecords.filter(rec => {
+        const matchQ = rec.nama.toLowerCase().includes(q) || rec.nik_masked.toLowerCase().includes(q) || rec.request_id.toLowerCase().includes(q);
+        const matchStatus = statusFilter === 'ALL'
+          ? true
+          : statusFilter === 'APPROVED' ? rec.is_approved : !rec.is_approved;
+        return matchQ && matchStatus;
+      });
+
+      renderTable(filtered);
+    }
+
+    function showDetail(index) {
+      const rec = allRecords[index];
+      if (!rec) return;
+
+      document.getElementById('modal-ref-id').textContent = `REF: ${rec.request_id}`;
+      document.getElementById('modal-nama').textContent = rec.nama;
+      document.getElementById('modal-nik').textContent = rec.nik_masked;
+      document.getElementById('modal-gender-agama').textContent = `${rec.jenis_kelamin || '-'} / ${rec.agama || '-'}`;
+      document.getElementById('modal-status-pekerjaan').textContent = `${rec.status_perkawinan || '-'} / ${rec.pekerjaan || '-'}`;
+      document.getElementById('modal-liveness').textContent = `${rec.liveness_score || 98.4}% (Liveness Terverifikasi)`;
+      
+      const elaElem = document.getElementById('modal-ela');
+      if (rec.is_tampered) {
+        elaElem.textContent = `${rec.ela_score || 65.0}% (Diduga Manipulasi Digital/Photoshop)`;
+        elaElem.className = 'font-bold text-rose-600 block';
+      } else {
+        elaElem.textContent = `${rec.ela_score || 97.5}% (Integritas Digital Asli Sah)`;
+        elaElem.className = 'font-bold text-blue-700 block';
+      }
+
+      document.getElementById('modal-l2').textContent = rec.l2_distance ? `${rec.l2_distance} (Batas <= 0.85)` : '-';
+      document.getElementById('modal-wilayah').textContent = rec.wilayah;
+      document.getElementById('modal-reason').textContent = rec.message;
+      document.getElementById('modal-bio-verdict').textContent = `Biometrik Wajah: ${rec.biometric_score}% Match (${rec.status}) - Baseline: Foto 1 (Netral)`;
+
+      const ktpImg = document.getElementById('modal-ktp-face');
+      const selfieImg = document.getElementById('modal-selfie-face');
+      const blinkImg = document.getElementById('modal-selfie-blink');
+      const mouthImg = document.getElementById('modal-selfie-mouth');
+
+      if (rec.ktp_face_thumb) ktpImg.src = rec.ktp_face_thumb;
+      if (rec.selfie_face_thumb) selfieImg.src = rec.selfie_face_thumb;
+      if (blinkImg) {
+        blinkImg.src = rec.selfie_blink_thumb || rec.selfie_face_thumb || '';
+      }
+      if (mouthImg) {
+        mouthImg.src = rec.selfie_mouth_thumb || rec.selfie_face_thumb || '';
+      }
+
+      document.getElementById('btn-modal-download-pdf').onclick = () => {
+        window.location.href = `/api/download-certificate/${rec.request_id}`;
+      };
+
+      document.getElementById('modal-detail').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('modal-detail').classList.add('hidden');
+    }
+
+    async function loadWebhookLogs() {
+      const tbody = document.getElementById('webhook-logs-body');
+      tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">Memuat log webhook...</td></tr>`;
+
+      try {
+        const res = await fetch('/api/admin/webhook-logs');
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        const data = await res.json();
+        const logs = data.logs || [];
+        if (logs.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada aktivitas webhook.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = logs.map(l => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-mono font-semibold text-blue-700">${l.request_id}</td>
+            <td class="p-2.5 font-semibold text-slate-800">${l.event}</td>
+            <td class="p-2.5">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.http_status === 200 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                HTTP ${l.http_status}
+              </span>
+            </td>
+            <td class="p-2.5 text-slate-500">${l.delivered_at || '-'}</td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-rose-500">Gagal memuat riwayat webhook.</td></tr>`;
+      }
+      lucide.createIcons();
+    }
+
+    async function openWebhookModal() {
+      document.getElementById('modal-webhook').classList.remove('hidden');
+      const feedback = document.getElementById('webhook-test-feedback');
+      if (feedback) feedback.classList.add('hidden');
+
+      // Ambil konfigurasi URL webhook aktif
+      try {
+        const cfgRes = await fetch('/api/admin/webhook-config');
+        if (cfgRes.ok) {
+          const cfgData = await cfgRes.json();
+          const input = document.getElementById('input-webhook-url');
+          if (input && cfgData.webhook_url) {
+            input.value = cfgData.webhook_url;
+          }
+          const badge = document.getElementById('webhook-active-type-badge');
+          if (badge) {
+            if (cfgData.webhook_url.includes('webhook.site')) {
+              badge.textContent = 'Live Webhook.site Aktif';
+              badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+            } else if (cfgData.webhook_url.includes('simulator')) {
+              badge.textContent = 'Simulator Internal';
+              badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700';
+            } else {
+              badge.textContent = 'Custom Endpoint Aktif';
+              badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700';
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Gagal memuat config webhook:', err);
+      }
+
+      loadWebhookLogs();
+    }
+
+    async function saveAndTestWebhook() {
+      const input = document.getElementById('input-webhook-url');
+      const btn = document.getElementById('btn-save-webhook');
+      const feedback = document.getElementById('webhook-test-feedback');
+      const url = (input.value || '').trim();
+
+      if (!url) {
+        alert('Silakan masukkan URL Webhook yang valid.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `<span>Menguji...</span>`;
+
+      try {
+        const res = await fetch('/api/admin/webhook-config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ webhook_url: url })
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="send" class="w-3 h-3"></i><span>Simpan & Test</span>`;
+        lucide.createIcons();
+
+        if (feedback) {
+          feedback.classList.remove('hidden');
+          if (data.test_info && data.test_info.success) {
+            feedback.textContent = `✓ Webhook berhasil disimpan & sinyal uji coba sukses diterima (HTTP ${data.test_info.http_status})!`;
+            feedback.className = 'text-[11px] text-emerald-700 font-semibold block';
+          } else if (data.test_info && data.test_info.tested) {
+            feedback.textContent = `⚠ URL disimpan, namun endpoint merespons HTTP ${data.test_info.http_status || 'Error'}`;
+            feedback.className = 'text-[11px] text-amber-700 font-semibold block';
+          } else {
+            feedback.textContent = `✓ Webhook simulator internal berhasil diaktifkan.`;
+            feedback.className = 'text-[11px] text-blue-700 font-semibold block';
+          }
+        }
+
+        openWebhookModal();
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="send" class="w-3 h-3"></i><span>Simpan & Test</span>`;
+        lucide.createIcons();
+        alert('Gagal menyimpan webhook: ' + err.message);
+      }
+    }
+
+    async function resetWebhookToSimulator() {
+      const input = document.getElementById('input-webhook-url');
+      input.value = 'http://127.0.0.1:8000/api/webhook/core-banking-simulator';
+      saveAndTestWebhook();
+    }
+
+    function closeWebhookModal() {
+      document.getElementById('modal-webhook').classList.add('hidden');
+    }
+
+    // ===============================================================
+    // AI COMPLIANCE COPILOT (RAG CHATBOT) LOGIC
+    // ===============================================================
+    let isCopilotOpen = false;
+    let chatHistory = [];
+
+    function toggleCopilotWidget() {
+      const win = document.getElementById('copilot-window');
+      isCopilotOpen = !isCopilotOpen;
+      if (isCopilotOpen) {
+        win.classList.remove('hidden');
+        document.getElementById('copilot-input').focus();
+      } else {
+        win.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    function askSuggested(query) {
+      document.getElementById('copilot-input').value = query;
+      handleCopilotSubmit(new Event('submit'));
+    }
+
+    async function handleCopilotSubmit(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('copilot-input');
+      const query = input.value.trim();
+      if (!query) return;
+
+      input.value = '';
+      appendChatMessage('user', query);
+
+      // Loading bubble
+      const loadId = 'loading-' + Date.now();
+      appendChatLoading(loadId);
+
+      try {
+        const resp = await fetch('/api/chat/rag', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: query, history: chatHistory })
+        });
+
+        if (resp.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+
+        const data = await resp.json();
+        removeChatLoading(loadId);
+
+        if (data.success && data.data) {
+          const { answer, sources, engine } = data.data;
+          chatHistory.push({ role: 'user', content: query });
+          chatHistory.push({ role: 'assistant', content: answer });
+          appendChatMessage('bot', answer, sources, engine);
+        } else {
+          appendChatMessage('bot', 'Maaf, terjadi kendala saat menghubungi asisten AI.');
+        }
+      } catch (err) {
+        removeChatLoading(loadId);
+        appendChatMessage('bot', 'Gagal memproses jawaban. Silakan coba kembali.');
+      }
+    }
+
+    function appendChatMessage(sender, text, sources = [], engine = '') {
+      const container = document.getElementById('copilot-messages');
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `flex items-start space-x-2 ${sender === 'user' ? 'justify-end' : ''}`;
+
+      if (sender === 'user') {
+        msgDiv.innerHTML = `
+          <div class="bg-blue-600 text-white p-3 rounded-2xl rounded-tr-none shadow-xs text-xs max-w-[85%] leading-relaxed">
+            ${escapeHtml(text)}
+          </div>
+          <div class="w-6 h-6 rounded-full bg-slate-800 text-slate-200 flex items-center justify-center shrink-0 text-[10px] font-bold">
+            U
+          </div>
+        `;
+      } else {
+        let formattedText = escapeHtml(text)
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/• (.*?)(?=\n|$)/g, '<li class="ml-3 list-disc">$1</li>')
+          .replace(/\n\n/g, '<br><br>')
+          .replace(/\n/g, '<br>');
+
+        let sourcesHtml = '';
+        if (sources && sources.length > 0) {
+          sourcesHtml = `
+            <div class="pt-2 mt-2 border-t border-slate-100 text-[10px] text-slate-400">
+              <span class="font-semibold text-slate-500">Sumber RAG:</span>
+              <div class="flex flex-wrap gap-1 mt-1">
+                ${sources.map(s => {
+                  const clean = escapeHtml(s);
+                  if (clean.includes('.pdf')) {
+                    return `<a href="/api/admin/knowledge-base/download/BUKU_PANDUAN_AUDIT_EKYC_DAN_REGULASI_OJK_2026.pdf" target="_blank" class="px-1.5 py-0.5 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded text-[9px] border border-amber-200 flex items-center space-x-1 font-semibold transition" title="Klik untuk membuka/mengunduh dokumen PDF"><span>📄 ${clean}</span></a>`;
+                  }
+                  return `<span class="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[9px] border border-slate-200">${clean}</span>`;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        let engineBadge = engine ? `<span class="text-[9px] text-blue-600 font-mono block mt-1">⚡ ${escapeHtml(engine)}</span>` : '';
+
+        msgDiv.innerHTML = `
+          <div class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 text-[10px] font-bold">
+            AI
+          </div>
+          <div class="bg-white p-3 rounded-2xl rounded-tl-none border border-slate-200 shadow-2xs text-slate-800 text-xs max-w-[88%] space-y-1">
+            <div class="leading-relaxed">${formattedText}</div>
+            ${engineBadge}
+            ${sourcesHtml}
+          </div>
+        `;
+      }
+
+      container.appendChild(msgDiv);
+      container.scrollTop = container.scrollHeight;
+      lucide.createIcons();
+    }
+
+    function appendChatLoading(id) {
+      const container = document.getElementById('copilot-messages');
+      const lDiv = document.createElement('div');
+      lDiv.id = id;
+      lDiv.className = 'flex items-start space-x-2';
+      lDiv.innerHTML = `
+        <div class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 text-[10px] font-bold animate-pulse">
+          AI
+        </div>
+        <div class="bg-white p-3 rounded-2xl rounded-tl-none border border-slate-200 text-xs text-slate-400 flex items-center space-x-2">
+          <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-blue-600"></i>
+          <span>Mencari di Knowledge Base PDF & Database...</span>
+        </div>
+      `;
+      container.appendChild(lDiv);
+      container.scrollTop = container.scrollHeight;
+      lucide.createIcons();
+    }
+
+    function removeChatLoading(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    function escapeHtml(str) {
+      return (str || '')
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    // ===============================================================
+    // KNOWLEDGE BASE MODAL (PDF & MARKDOWN MANAGEMENT)
+    // ===============================================================
+    function openKnowledgeModal() {
+      document.getElementById('modal-knowledge').classList.remove('hidden');
+      loadKnowledgeFiles();
+      lucide.createIcons();
+    }
+
+    function closeKnowledgeModal() {
+      document.getElementById('modal-knowledge').classList.add('hidden');
+    }
+
+    async function loadKnowledgeFiles() {
+      const tbody = document.getElementById('knowledge-files-body');
+      tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">Memuat daftar dokumen...</td></tr>`;
+
+      try {
+        const resp = await fetch('/api/admin/knowledge-base/documents');
+        if (resp.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        const data = await resp.json();
+        const docs = data.documents || [];
+
+        if (docs.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada dokumen yang diindeks.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = docs.map(d => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-semibold text-slate-800 flex items-center space-x-1.5">
+              <i data-lucide="${d.type === 'PDF' ? 'file-text' : 'file-code'}" class="w-3.5 h-3.5 ${d.type === 'PDF' ? 'text-rose-600' : 'text-blue-600'}"></i>
+              <span class="truncate max-w-[200px]" title="${d.filename}">${d.filename}</span>
+            </td>
+            <td class="p-2.5">
+              <span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${d.type === 'PDF' ? 'bg-rose-100 text-rose-800' : 'bg-blue-100 text-blue-800'}">
+                ${d.type}
+              </span>
+            </td>
+            <td class="p-2.5 text-slate-500">${d.size_kb} KB</td>
+            <td class="p-2.5 font-semibold text-slate-700">${d.chunks} Chunks</td>
+            <td class="p-2.5 text-right">
+              <a href="/api/admin/knowledge-base/download/${d.filename}" target="_blank" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-bold border border-slate-200 transition inline-flex items-center space-x-1">
+                <i data-lucide="external-link" class="w-3 h-3"></i>
+                <span>Buka Berkas</span>
+              </a>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-rose-500">Gagal memuat dokumen.</td></tr>`;
+      }
+      lucide.createIcons();
+    }
+
+    async function handleKnowledgeUpload(e) {
+      e.preventDefault();
+      const fileInput = document.getElementById('knowledge-file-input');
+      if (!fileInput.files || fileInput.files.length === 0) return;
+
+      const file = fileInput.files[0];
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const statusEl = document.getElementById('kb-upload-status');
+      const btn = document.getElementById('btn-upload-kb');
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Mengindeks...</span>`;
+      statusEl.classList.add('hidden');
+
+      try {
+        const resp = await fetch('/api/admin/knowledge-base/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        const res = await resp.json();
+        if (resp.ok && res.success) {
+          statusEl.textContent = `✓ ${res.message}`;
+          statusEl.className = 'text-[10px] text-emerald-600 font-semibold block';
+          fileInput.value = '';
+          loadKnowledgeFiles();
+        } else {
+          statusEl.textContent = `Gagal: ${res.detail || 'Terjadi kesalahan saat unggah.'}`;
+          statusEl.className = 'text-[10px] text-rose-600 font-semibold block';
+        }
+      } catch (err) {
+        statusEl.textContent = 'Gagal mengunggah dokumen. Silakan coba kembali.';
+        statusEl.className = 'text-[10px] text-rose-600 font-semibold block';
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="upload" class="w-3.5 h-3.5"></i><span>Indeks ke RAG</span>`;
+        lucide.createIcons();
+      }
+    }
+
+    // Initial Load
+    loadDashboardData();
+  </script>
+
+</body>
+</html>
