@@ -3,132 +3,833 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Verifikasi Identitas Mandiri (e-KYC & Biometrik Wajah)</title>
+  <title>{{ app_title or 'VerifID Indonesia | Platform Verifikasi Identitas e-KYC' }}</title>
 
-  <!-- Google Fonts: Plus Jakarta Sans -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            sans: ['"Schibsted Grotesk"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
           }
         }
       }
     }
   </script>
-
-  <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <style>
-    /* Oval Face Guide Overlay */
-    .face-guide-oval {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 170px;
-      height: 220px;
-      border: 3px dashed rgba(59, 130, 246, 0.8);
-      border-radius: 50%;
-      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.4);
-      pointer-events: none;
-    }
-  </style>
+  <link rel="stylesheet" href="/static/verifid-theme.css" />
+  <script src="https://unpkg.com/lucide@latest" defer></script>
 </head>
 
-<body class="bg-slate-50 text-slate-800 font-sans min-h-screen antialiased flex flex-col justify-between">
+<body class="bg-[#F6F7F5] text-[#111312] font-sans min-h-screen flex flex-col justify-between antialiased">
 
+{% if not current_user %}
   <!-- ================================================================= -->
-  <!-- TOP HEADER (CLEAN & TRUSTWORTHY) -->
+  <!-- HALAMAN UTAMA PUBLIK (PERSUADE MODE: HUMAN-STUDIO CLARITY)       -->
   <!-- ================================================================= -->
-  <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-xs">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      
-      <!-- Brand Logo & Name -->
+  <header class="bg-[#F6F7F5]/95 border-b border-[#E1E3DE] sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center space-x-3 shrink-0">
+        <div class="w-8 h-8 rounded-md bg-[#0A5C48] text-white flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3.2v5.3c0 4.6-2.9 8.4-7 9.5-4.1-1.1-7-4.9-7-9.5V6.2L12 3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke="#5EEAD4" d="M9.5 12.2l1.8 1.8 3.6-4" />
+          </svg>
+        </div>
+        <span class="text-sm font-bold tracking-tight text-[#111312]">VerifID Indonesia</span>
+      </a>
+
+      <nav class="hidden md:flex items-center space-x-8 text-xs font-semibold text-[#4A4F4B]" aria-label="Navigasi utama">
+        <a href="#alur-verifikasi" class="hover:text-[#111312] transition">Pipeline &amp; API</a>
+        <a href="#standar-keamanan" class="hover:text-[#111312] transition">Kepatuhan Regulasi</a>
+      </nav>
+
       <div class="flex items-center space-x-3">
-        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
-          <i data-lucide="shield-check" class="w-6 h-6"></i>
-        </div>
-        <div>
-          <h1 class="text-base font-bold tracking-tight text-slate-900 leading-none">e-KYC Mandiri</h1>
-          <p class="text-xs text-slate-500 mt-0.5">Sistem Verifikasi KTP & Biometrik Wajah 2-Faktor</p>
-        </div>
+        <a href="/login" class="px-3.5 py-2 min-h-[38px] inline-flex items-center text-xs font-semibold text-[#111312] hover:text-[#0A5C48] transition">
+          Masuk
+        </a>
+        <a href="/login?mode=register" class="px-4 py-2 min-h-[38px] inline-flex items-center text-xs font-semibold text-white bg-[#0A5C48] hover:bg-[#074737] rounded-md transition">
+          Daftar dengan NIK
+        </a>
       </div>
-
-      <!-- Trust Badge -->
-      <div class="hidden sm:flex items-center space-x-2 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full border border-slate-200">
-        <i data-lucide="lock" class="w-3.5 h-3.5 text-blue-600"></i>
-        <span>AI & Biometrik 100% Offline Lokal</span>
-      </div>
-
     </div>
   </header>
 
-  <!-- ================================================================= -->
-  <!-- MAIN CONTAINER -->
-  <!-- ================================================================= -->
-  <main class="max-w-2xl w-full mx-auto px-4 py-8 sm:py-10">
-    
-    <!-- Title Section -->
-    <div class="text-center mb-8">
-      <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-3 border border-blue-100">
-        <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
-        <span>Verifikasi 2-Faktor (KTP + Wajah)</span>
-      </div>
-      <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-        Verifikasi Identitas Mandiri
-      </h2>
-      <p class="text-slate-600 text-sm mt-2 max-w-lg mx-auto leading-relaxed">
-        Unggah foto KTP dan lengkapi dengan foto selfie untuk mencocokkan biometrik wajah secara instan dan aman di perangkat Anda.
-      </p>
-    </div>
+  <main class="flex-1">
+    <!-- HERO: ASYMMETRIC SPLIT WITH LIVE INTERACTIVE KYC SESSION SHEET -->
+    <section id="scanner-demo" class="border-b border-[#E1E3DE] bg-[#F6F7F5]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
 
-    <!-- Card Wrapper -->
-    <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/60 border border-slate-200 overflow-hidden">
-      
-      <!-- FORM INPUT STATE -->
-      <div id="form-container" class="p-6 sm:p-8 space-y-6">
-        
-        <!-- ============================================================= -->
-        <!-- LANGKAH 1: UPLOAD FOTO KTP -->
-        <!-- ============================================================= -->
-        <div class="space-y-2">
-          <div class="flex items-center space-x-2">
-            <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">1</span>
-            <label class="text-sm font-bold text-slate-800">
-              Foto Kartu Tanda Penduduk (KTP)
-            </label>
+        <!-- Left Editorial Copy (Zero Kickers, Zero Stat Strips) -->
+        <div class="lg:col-span-6 space-y-6">
+          <div class="space-y-4">
+            <h1 class="text-3xl sm:text-[44px] font-bold text-[#111312] tracking-[-0.03em] leading-[1.09]">
+              Verifikasi e-KTP Indonesia dengan biometrik lokal tanpa menyimpan foto di cloud.
+            </h1>
+            <p class="text-sm sm:text-base text-[#4A4F4B] leading-relaxed max-w-xl">
+              Setiap pendaftaran memeriksa 16 digit NIK terhadap 7.285 kecamatan Kemendagri, mencocokkan wajah menggunakan ArcFace ONNX dengan uji kedip kamera langsung, lalu menerbitkan Verified KYC Pass ber-QR Code.
+            </p>
           </div>
 
-          <div id="dropzone-ktp" class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/40 rounded-2xl p-5 text-center transition-all cursor-pointer relative overflow-hidden group">
-            
-            <div id="ktp-prompt" class="space-y-2.5 py-2">
-              <div class="w-12 h-12 mx-auto rounded-full bg-blue-100 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                <i data-lucide="credit-card" class="w-6 h-6"></i>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+            <a href="/login?mode=register" class="px-5 py-3 min-h-[44px] inline-flex items-center justify-center space-x-2 rounded-md bg-[#0A5C48] hover:bg-[#074737] text-white text-sm font-semibold transition">
+              <span>Daftar NIK &amp; Mulai Verifikasi</span>
+              <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+            </a>
+            <a href="#alur-verifikasi" class="px-5 py-3 min-h-[44px] inline-flex items-center justify-center rounded-md bg-white hover:bg-[#ECEEE9] text-[#111312] border border-[#D1D5CE] text-sm font-semibold transition">
+              Lihat Struktur API
+            </a>
+          </div>
+
+          <p class="pt-5 border-t border-[#E1E3DE] text-xs text-[#5F645F] leading-relaxed">
+            Berjalan di server lokal (CUDA atau CPU): EasyOCR Dukcapil, 478-point MediaPipe Active Liveness, 2D FFT anti-layar, JPEG ELA forensics, serta diagnostik Hermes 3B Zero-PII.
+          </p>
+        </div>
+
+        <!-- Right Interactive Product Sheet (Editorial Flat Sheet, Zero Nested Card Soup) -->
+        <div class="lg:col-span-6">
+          <div class="bg-[#FFFFFF] border-y sm:border-x border-[#E1E3DE] divide-y divide-[#E1E3DE]">
+
+            <!-- Sheet Header + Interactive Scenario Switcher -->
+            <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 bg-[#FFFFFF]">
+              <div class="flex items-center space-x-2">
+                <span id="sim-status-dot" class="w-2 h-2 rounded-full bg-[#0A5C48]"></span>
+                <span class="text-xs font-semibold text-[#111312]">Simulasi Sesi Verifikasi Identitas</span>
+              </div>
+              <div class="flex items-center space-x-1 text-xs font-semibold" role="tablist" aria-label="Skenario simulasi scanner">
+                <button type="button" id="sim-btn-valid" onclick="setScannerScenario('valid')" role="tab" aria-selected="true" class="px-2.5 py-1 rounded-md bg-[#0A5C48] text-white transition">
+                  Valid
+                </button>
+                <button type="button" id="sim-btn-glare" onclick="setScannerScenario('glare')" role="tab" aria-selected="false" class="px-2.5 py-1 rounded-md text-[#4A4F4B] hover:bg-[#ECEEE9] transition">
+                  Glare
+                </button>
+                <button type="button" id="sim-btn-spoof" onclick="setScannerScenario('spoof')" role="tab" aria-selected="false" class="px-2.5 py-1 rounded-md text-[#4A4F4B] hover:bg-[#ECEEE9] transition">
+                  Replay / ELA
+                </button>
+              </div>
+            </div>
+
+            <!-- Middle Inspection: Proportional e-KTP Specimen + Hairline Checklist -->
+            <div class="grid grid-cols-1 sm:grid-cols-12">
+
+              <!-- Proportional Indonesian e-KTP Specimen -->
+              <div class="sm:col-span-7 p-5">
+                <div class="ektp-surface rounded-md p-4 relative space-y-3">
+                  <div id="sim-glare-spot" class="hidden absolute top-3 right-3 px-2 py-0.5 rounded bg-[#FEF7E6] border border-[#F3D89B] text-[10px] font-mono font-bold text-[#7A4B00]">
+                    PANTULAN FLASH
+                  </div>
+                  <div id="sim-spoof-overlay" class="hidden absolute top-3 right-3 px-2 py-0.5 rounded bg-[#FDF0F1] border border-[#F3C4C9] text-[10px] font-mono font-bold text-[#931D2D]">
+                    MOIRE + ANOMALI ELA
+                  </div>
+
+                  <div class="text-center border-b border-[#102430]/15 pb-1.5">
+                    <span class="text-[10px] font-bold tracking-wider block">PROVINSI DKI JAKARTA</span>
+                    <span class="text-[9px] font-semibold tracking-wider block text-[#102430]/80">JAKARTA PUSAT</span>
+                  </div>
+
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="space-y-1 text-[10px] font-mono min-w-0 flex-1 leading-snug">
+                      <span class="block">NIK <strong class="tabular-nums text-[11px]">317101******0001</strong></span>
+                      <span class="block truncate">Nama: SITI RAHMAWATI</span>
+                      <span class="block truncate">Lahir: JAKARTA, 01-01-1992</span>
+                      <span class="block truncate">Status: BELUM KAWIN</span>
+                      <span class="block truncate">Pekerjaan: PELAJAR/MAHASISWA</span>
+                    </div>
+                    <div class="w-14 h-16 bg-[#C3DCEB] shrink-0 flex items-center justify-center text-[#3D5B6E]" aria-hidden="true">
+                      <i data-lucide="user" class="w-6 h-6"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Telemetry Rows (Separated cleanly by hairlines, Zero boxes) -->
+              <div class="sm:col-span-5 sm:border-l border-t sm:border-t-0 border-[#E1E3DE] p-5 flex flex-col justify-between text-xs divide-y divide-[#E1E3DE]">
+                <div class="pb-2.5 flex items-center justify-between gap-2">
+                  <span class="text-[#5F645F]">Quality Gate</span>
+                  <span id="sim-score-qg" class="font-mono font-bold text-[#064234] tabular-nums">99.0 PASS</span>
+                </div>
+                <div class="py-2.5 flex items-center justify-between gap-2">
+                  <span class="text-[#5F645F]">Jarak ArcFace</span>
+                  <span id="sim-bio-chip" class="font-mono font-semibold text-[#064234] tabular-nums">L2: 0.28</span>
+                </div>
+                <div class="py-2.5 flex items-center justify-between gap-2">
+                  <span class="text-[#5F645F]">Kemiripan Wajah</span>
+                  <span id="sim-score-bio" class="font-mono font-bold text-[#064234] tabular-nums">96.4%</span>
+                </div>
+                <div class="py-2.5 flex items-center justify-between gap-2">
+                  <span class="text-[#5F645F]">2D FFT Liveness</span>
+                  <span id="sim-score-live" class="font-mono font-bold text-[#064234] tabular-nums">98.1%</span>
+                </div>
+                <div class="pt-2.5 flex items-center justify-between gap-2">
+                  <span class="text-[#5F645F]">Integritas ELA</span>
+                  <span id="sim-score-ela" class="font-mono font-bold text-[#064234] tabular-nums">98.5%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Output Decision Strip + Sample Verified KYC Pass QR -->
+            <div class="px-5 py-4 bg-[#ECEEE9]/55 flex items-center justify-between gap-4">
+              <div class="space-y-1 min-w-0 flex-1">
+                <div class="flex items-center space-x-2">
+                  <span id="sim-verdict-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-[#E6F1ED] border border-[#B7D9CF] text-[#064234]">
+                    APPROVED
+                  </span>
+                  <span class="text-xs font-semibold text-[#111312]">Verified KYC Pass</span>
+                </div>
+                <p id="sim-verdict-note" class="text-xs text-[#4A4F4B] leading-snug">
+                  Identitas sinkron Kemendagri, biometrik cocok, dan kredensial QR /verify/KYC-8F29A10C siap diterbitkan.
+                </p>
+              </div>
+              <div id="sim-qr-preview" class="shrink-0 transition-opacity duration-200">
+                <img src="{{ sample_qr_data_uri }}" alt="Pratinjau QR Code KYC Pass" class="w-12 h-12 object-contain bg-white p-1 border border-[#E1E3DE] rounded" width="48" height="48" />
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- PIPELINE 5 TAHAP & INSPEKTOR JSON -->
+    <section id="alur-verifikasi" class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div class="space-y-1.5">
+          <h2 class="text-2xl sm:text-3xl font-bold text-[#111312] tracking-tight">Pipeline 5 Tahap &amp; Inspektor Payload API</h2>
+          <p class="text-sm text-[#4A4F4B] max-w-xl">
+            Pilih setiap tahap verifikasi untuk meninjau struktur respons JSON dari endpoint <span class="font-mono text-[#111312]">POST /api/v1/verify-ktp</span>.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+
+        <!-- Left Hairline List (Zero Rounded Card Stacking) -->
+        <div class="lg:col-span-5 border-y border-[#E1E3DE] divide-y divide-[#E1E3DE] bg-[#FFFFFF]">
+          <button type="button" id="stage-tab-1" onclick="selectApiStage(1)" class="w-full text-left px-5 py-4 border-l-2 border-[#0A5C48] bg-[#E6F1ED]/35 transition flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <h3 class="text-sm font-bold text-[#111312]">1. Quality Gate &amp; Pelurusan e-KTP</h3>
+              <p class="text-xs text-[#4A4F4B]">Koreksi perspektif OpenCV serta penolakan foto buram atau pantulan flash sebelum OCR berjalan.</p>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-[#0A5C48] shrink-0 mt-1" aria-hidden="true"></i>
+          </button>
+
+          <button type="button" id="stage-tab-2" onclick="selectApiStage(2)" class="w-full text-left px-5 py-4 border-l-2 border-transparent hover:bg-[#F6F7F5] transition flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <h3 class="text-sm font-bold text-[#111312]">2. Ekstraksi OCR &amp; Wilayah Kemendagri</h3>
+              <p class="text-xs text-[#4A4F4B]">Validasi silang NIK akun terhadap 7.285 kecamatan Kemendagri dan penguraian status perkawinan.</p>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-[#5F645F] shrink-0 mt-1" aria-hidden="true"></i>
+          </button>
+
+          <button type="button" id="stage-tab-3" onclick="selectApiStage(3)" class="w-full text-left px-5 py-4 border-l-2 border-transparent hover:bg-[#F6F7F5] transition flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <h3 class="text-sm font-bold text-[#111312]">3. 5-Point Alignment &amp; ArcFace ONNX</h3>
+              <p class="text-xs text-[#4A4F4B]">Penyelarasan lima titik wajah pasfoto dan selfie ke 112x112 sebelum ekstraksi embedding 512-D.</p>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-[#5F645F] shrink-0 mt-1" aria-hidden="true"></i>
+          </button>
+
+          <button type="button" id="stage-tab-4" onclick="selectApiStage(4)" class="w-full text-left px-5 py-4 border-l-2 border-transparent hover:bg-[#F6F7F5] transition flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <h3 class="text-sm font-bold text-[#111312]">4. Active Liveness 3-Tahap, 2D FFT &amp; ELA</h3>
+              <p class="text-xs text-[#4A4F4B]">Pemeriksaan kedipan mata serta gerakan mulut real-time, deteksi pola layar HP, dan forensik kompresi.</p>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-[#5F645F] shrink-0 mt-1" aria-hidden="true"></i>
+          </button>
+
+          <button type="button" id="stage-tab-5" onclick="selectApiStage(5)" class="w-full text-left px-5 py-4 border-l-2 border-transparent hover:bg-[#F6F7F5] transition flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <h3 class="text-sm font-bold text-[#111312]">5. Hermes 3B, KYC Pass &amp; Webhook HMAC</h3>
+              <p class="text-xs text-[#4A4F4B]">Diagnosa akar masalah di GPU lokal, penerbitan bukti publik <span class="font-mono">/verify/{ref_id}</span>, dan webhook bertanda tangan.</p>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-[#5F645F] shrink-0 mt-1" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <!-- Right Daylight REST API Inspector Sheet (Zero Dark Slabs) -->
+        <div class="lg:col-span-7 bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg overflow-hidden flex flex-col divide-y divide-[#E1E3DE]">
+          <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 bg-[#FFFFFF]">
+            <div class="flex items-center space-x-2 text-xs font-mono">
+              <span class="px-2 py-0.5 rounded bg-[#E6F1ED] text-[#064234] font-bold">POST</span>
+              <span class="text-[#111312]">/api/v1/verify-ktp</span>
+              <span id="api-stage-label" class="text-[#5F645F] hidden sm:inline">// Tahap 1</span>
+            </div>
+            <button type="button" id="btn-copy-api-json" onclick="copyStageJson()" class="px-3 py-1 rounded bg-[#F6F7F5] hover:bg-[#ECEEE9] border border-[#D1D5CE] text-[#111312] text-xs font-mono inline-flex items-center space-x-1.5 transition">
+              <i data-lucide="copy" class="w-3 h-3" aria-hidden="true"></i>
+              <span id="copy-json-text">Salin JSON</span>
+            </button>
+          </div>
+          <pre id="api-json-preview" class="p-6 bg-[#F6F7F5] text-xs font-mono text-[#111312] overflow-x-auto leading-relaxed flex-1 tabular-nums"></pre>
+          <div class="px-5 py-3 bg-[#FFFFFF] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#5F645F]">
+            <span>X-eKYC-Signature: HMAC-SHA256</span>
+            <span class="text-[#064234] font-semibold">Zero Raw NIK pada Log Eksternal</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- STANDAR KEPATUHAN REGULASI (OPEN HAIRLINE TABLE, ZERO OUTER BOX) -->
+    <section id="standar-keamanan" class="max-w-6xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-xl sm:text-2xl font-bold text-[#111312] tracking-tight">Kepatuhan Regulasi &amp; Perlindungan Data</h2>
+        <span class="text-xs font-mono text-[#064234]">POJK 8/2023 &amp; UU PDP 27/2022</span>
+      </div>
+
+      <div class="overflow-x-auto border-y border-[#E1E3DE] bg-[#FFFFFF]">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-[#ECEEE9]/70 text-[#4A4F4B] border-b border-[#E1E3DE] text-xs">
+            <tr>
+              <th class="py-3.5 px-5 font-semibold">Regulasi Rujukan</th>
+              <th class="py-3.5 px-5 font-semibold">Kewajiban Sistem</th>
+              <th class="py-3.5 px-5 font-semibold">Mekanisme Terpasang</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E1E3DE] text-[#4A4F4B]">
+            <tr>
+              <td class="py-4 px-5 font-semibold text-[#111312] whitespace-nowrap">POJK No. 8 Tahun 2023</td>
+              <td class="py-4 px-5">Uji tuntas elektronik (CDD), keabsahan dokumen kependudukan, dan pencegahan pemalsuan wajah.</td>
+              <td class="py-4 px-5">Validasi Kemendagri, 3-tahap Active Liveness, deteksi layar 2D FFT, dan JPEG ELA forensics.</td>
+            </tr>
+            <tr>
+              <td class="py-4 px-5 font-semibold text-[#111312] whitespace-nowrap">UU No. 27 Tahun 2022 (UU PDP)</td>
+              <td class="py-4 px-5">Minimisasi data pribadi pada halaman publik, log, serta pemanggilan agen diagnosa.</td>
+              <td class="py-4 px-5">Pemrosesan citra lokal, penghapusan berkas sementara, dan penyamaran NIK/nama di <span class="font-mono text-[#111312]">/verify/{ref_id}</span>.</td>
+            </tr>
+            <tr>
+              <td class="py-4 px-5 font-semibold text-[#111312] whitespace-nowrap">POJK No. 11/POJK.03/2022 Pasal 54</td>
+              <td class="py-4 px-5">Jejak audit TI yang dapat ditelusuri, pemeriksaan kasus meragukan, dan keaslian pesan API.</td>
+              <td class="py-4 px-5">Audit ledger MySQL/SQLite, diagnosa Hermes 3B untuk <span class="font-mono text-[#111312]">MANUAL_REVIEW</span>, serta signature webhook HMAC-SHA256.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-[#FFFFFF] border-t border-[#E1E3DE] py-6">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#5F645F]">
+      <span>&copy; 2026 VerifID Indonesia. Infrastruktur Verifikasi Identitas e-KYC.</span>
+      <div class="flex items-center space-x-5">
+        <a href="/login" class="hover:text-[#111312]">Masuk</a>
+        <a href="/login?mode=register" class="font-semibold text-[#0A5C48] hover:underline">Daftar NIK</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const SCANNER_SCENARIOS = {
+      valid: {
+        dotClass: 'w-2 h-2 rounded-full bg-[#0A5C48]',
+        glare: false,
+        spoof: false,
+        bioChipText: 'L2: 0.28',
+        bioChipClass: 'font-mono font-semibold text-[#064234] tabular-nums',
+        scoreBio: '96.4%',
+        scoreBioCls: 'font-mono font-bold text-[#064234] tabular-nums',
+        scoreQg: '99.0 PASS',
+        scoreQgCls: 'font-mono font-bold text-[#064234] tabular-nums',
+        scoreLive: '98.1%',
+        scoreLiveCls: 'font-mono font-bold text-[#064234] tabular-nums',
+        scoreEla: '98.5%',
+        scoreElaCls: 'font-mono font-bold text-[#064234] tabular-nums',
+        verdict: 'APPROVED',
+        verdictCls: 'text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-[#E6F1ED] border border-[#B7D9CF] text-[#064234]',
+        note: 'Identitas sinkron Kemendagri, biometrik cocok, dan kredensial QR /verify/KYC-8F29A10C siap diterbitkan.',
+        showQr: true,
+      },
+      glare: {
+        dotClass: 'w-2 h-2 rounded-full bg-[#B45309]',
+        glare: true,
+        spoof: false,
+        bioChipText: 'L2: 0.64',
+        bioChipClass: 'font-mono font-semibold text-[#7A4B00] tabular-nums',
+        scoreBio: '83.2%',
+        scoreBioCls: 'font-mono font-bold text-[#7A4B00] tabular-nums',
+        scoreQg: '61.5 WARN',
+        scoreQgCls: 'font-mono font-bold text-[#7A4B00] tabular-nums',
+        scoreLive: '96.0%',
+        scoreLiveCls: 'font-mono font-bold text-[#064234] tabular-nums',
+        scoreEla: '94.2%',
+        scoreElaCls: 'font-mono font-bold text-[#064234] tabular-nums',
+        verdict: 'MANUAL_REVIEW',
+        verdictCls: 'text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-[#FEF7E6] border border-[#F3D89B] text-[#7A4B00]',
+        note: 'Pantulan cahaya berlebih menutup area teks KTP. Kasus dialihkan ke Hermes Diagnostic Agent dan reviewer kepatuhan.',
+        showQr: false,
+      },
+      spoof: {
+        dotClass: 'w-2 h-2 rounded-full bg-[#B91C1C]',
+        glare: false,
+        spoof: true,
+        bioChipText: 'L2: 0.79',
+        bioChipClass: 'font-mono font-semibold text-[#931D2D] tabular-nums',
+        scoreBio: '71.0%',
+        scoreBioCls: 'font-mono font-bold text-[#931D2D] tabular-nums',
+        scoreQg: '88.0 PASS',
+        scoreQgCls: 'font-mono font-bold text-[#4A4F4B] tabular-nums',
+        scoreLive: '19.4%',
+        scoreLiveCls: 'font-mono font-bold text-[#931D2D] tabular-nums',
+        scoreEla: '41.8%',
+        scoreElaCls: 'font-mono font-bold text-[#931D2D] tabular-nums',
+        verdict: 'REJECTED',
+        verdictCls: 'text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-[#FDF0F1] border border-[#F3C4C9] text-[#931D2D]',
+        note: '2D FFT mendeteksi piksel layar LCD serta anomali kompresi JPEG ELA. Sesi diblokir otomatis sesuai POJK 8/2023.',
+        showQr: false,
+      }
+    };
+
+    function setScannerScenario(key) {
+      const s = SCANNER_SCENARIOS[key];
+      if (!s) return;
+
+      ['valid', 'glare', 'spoof'].forEach((k) => {
+        const b = document.getElementById(`sim-btn-${k}`);
+        if (!b) return;
+        const active = k === key;
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+        b.className = active
+          ? 'px-2.5 py-1 rounded-md bg-[#0A5C48] text-white transition'
+          : 'px-2.5 py-1 rounded-md text-[#4A4F4B] hover:bg-[#ECEEE9] transition';
+      });
+
+      document.getElementById('sim-status-dot').className = s.dotClass;
+      document.getElementById('sim-glare-spot').classList.toggle('hidden', !s.glare);
+      document.getElementById('sim-spoof-overlay').classList.toggle('hidden', !s.spoof);
+
+      const chip = document.getElementById('sim-bio-chip');
+      chip.textContent = s.bioChipText;
+      chip.className = s.bioChipClass;
+
+      const sb = document.getElementById('sim-score-bio');
+      sb.textContent = s.scoreBio;
+      sb.className = s.scoreBioCls;
+
+      const sq = document.getElementById('sim-score-qg');
+      sq.textContent = s.scoreQg;
+      sq.className = s.scoreQgCls;
+
+      const sl = document.getElementById('sim-score-live');
+      sl.textContent = s.scoreLive;
+      sl.className = s.scoreLiveCls;
+
+      const se = document.getElementById('sim-score-ela');
+      se.textContent = s.scoreEla;
+      se.className = s.scoreElaCls;
+
+      const vb = document.getElementById('sim-verdict-badge');
+      vb.textContent = s.verdict;
+      vb.className = s.verdictCls;
+      document.getElementById('sim-verdict-note').textContent = s.note;
+      document.getElementById('sim-qr-preview').classList.toggle('opacity-25', !s.showQr);
+    }
+
+    const API_STAGE_PAYLOADS = {
+      1: {
+        label: '// Quality Gate & Auto-Crop',
+        json: {
+          request_id: 'KYC-8F29A10C',
+          quality_gate: {
+            verdict: 'PASS',
+            quality_score: 99.0,
+            blur_status: 'LOW',
+            glare_status: 'LOW',
+            resolution_ok: true,
+          },
+          auto_crop: {
+            is_deskewed: true,
+            perspective_corrected: true,
+          }
+        }
+      },
+      2: {
+        label: '// EasyOCR & Kemendagri',
+        json: {
+          request_id: 'KYC-8F29A10C',
+          data_ekstraksi: {
+            nik_masked: '317101******0001',
+            nama: 'SITI RAHMAWATI',
+            status_perkawinan: 'BELUM KAWIN',
+            pekerjaan: 'PELAJAR/MAHASISWA',
+          },
+          validasi_anti_fraud: {
+            is_nik_valid: true,
+            nik_account_match: true,
+            is_region_consistent: true,
+            wilayah_dukcapil: 'Kec. Gambir, Kota Adm. Jakarta Pusat, DKI Jakarta',
+          }
+        }
+      },
+      3: {
+        label: '// 5-Point Alignment & ArcFace ONNX',
+        json: {
+          request_id: 'KYC-8F29A10C',
+          biometrik_wajah: {
+            backend: 'arcface_onnx',
+            model_file: 'arcface_w600k_r50.onnx',
+            landmark_aligned: true,
+            similarity_score: 96.4,
+            l2_distance: 0.28,
+            is_match: true,
+          }
+        }
+      },
+      4: {
+        label: '// Active Liveness, 2D FFT & ELA',
+        json: {
+          request_id: 'KYC-8F29A10C',
+          liveness: {
+            active_stages_passed: ['neutral', 'blink', 'mouth'],
+            ear_delta_verified: true,
+            mar_delta_verified: true,
+            moire_detected: false,
+            liveness_score: 98.1,
+          },
+          ela_forensik: {
+            is_tampered: false,
+            integrity_score: 98.5,
+            verdict: 'GENUINE_CARD',
+          }
+        }
+      },
+      5: {
+        label: '// Hermes 3B, KYC Pass & Webhook',
+        json: {
+          request_id: 'KYC-8F29A10C',
+          decision_tier: 'APPROVED',
+          public_verify_url: '/verify/KYC-8F29A10C',
+          diagnostic_report: {
+            inference_mode: 'ollama_hermes3',
+            model: 'hermes3:3b',
+            zero_pii: true,
+          },
+          webhook: {
+            event: 'kyc.verification.completed',
+            signature_header: 'X-eKYC-Signature: sha256=8f1e...a94c',
+            http_status: 200,
+          }
+        }
+      }
+    };
+
+    let currentStageJsonStr = '';
+
+    function selectApiStage(stageNum) {
+      const payload = API_STAGE_PAYLOADS[stageNum];
+      if (!payload) return;
+
+      for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById(`stage-tab-${i}`);
+        if (!el) continue;
+        el.className = i === stageNum
+          ? 'w-full text-left px-5 py-4 border-l-2 border-[#0A5C48] bg-[#E6F1ED]/35 transition flex items-start justify-between gap-3'
+          : 'w-full text-left px-5 py-4 border-l-2 border-transparent hover:bg-[#F6F7F5] transition flex items-start justify-between gap-3';
+      }
+
+      document.getElementById('api-stage-label').textContent = payload.label;
+      currentStageJsonStr = JSON.stringify(payload.json, null, 2);
+      document.getElementById('api-json-preview').textContent = currentStageJsonStr;
+    }
+
+    function copyStageJson() {
+      const label = document.getElementById('copy-json-text');
+      if (navigator.clipboard && currentStageJsonStr) {
+        navigator.clipboard.writeText(currentStageJsonStr).then(() => {
+          if (label) {
+            label.textContent = 'Tersalin';
+            setTimeout(() => { label.textContent = 'Salin JSON'; }, 1800);
+          }
+        });
+      }
+    }
+
+    selectApiStage(1);
+  </script>
+
+{% else %}
+  <!-- ================================================================= -->
+  <!-- DASHBOARD VERIFIKASI PENGGUNA & WORKSPACE E-KYC (SETELAH LOGIN)   -->
+  <!-- ================================================================= -->
+  {% set dash = customer_dashboard or {} %}
+  <header class="bg-[#FFFFFF] border-b border-[#E1E3DE] sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center space-x-3 shrink-0">
+        <div class="w-8 h-8 rounded-md bg-[#0A5C48] text-white flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3.2v5.3c0 4.6-2.9 8.4-7 9.5-4.1-1.1-7-4.9-7-9.5V6.2L12 3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke="#5EEAD4" d="M9.5 12.2l1.8 1.8 3.6-4" />
+          </svg>
+        </div>
+        <div>
+          <span class="text-sm font-bold tracking-tight text-[#111312] block leading-tight">VerifID Indonesia</span>
+          <span class="text-xs text-[#5F645F] hidden sm:block">Workspace Verifikasi Identitas</span>
+        </div>
+      </a>
+
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <div class="flex items-center space-x-2 text-xs px-2.5 py-1.5 rounded-md bg-[#F6F7F5]">
+          <span class="font-semibold text-[#111312] truncate max-w-[140px]">{{ current_user.username }}</span>
+          <span class="hidden sm:inline-block text-[11px] font-medium text-[#5F645F]">
+            {% if current_user.role == 'applicant' %}Pengguna{% elif current_user.role == 'kyc_reviewer' %}Reviewer{% elif current_user.role == 'compliance_officer' %}Kepatuhan{% else %}Admin{% endif %}
+          </span>
+        </div>
+        {% if current_user.role != 'applicant' %}
+        <a href="/admin" class="px-3.5 py-2 min-h-[36px] inline-flex items-center text-xs font-semibold rounded-md bg-white hover:bg-[#ECEEE9] border border-[#D1D5CE] text-[#111312] transition">
+          Portal Mitra
+        </a>
+        {% endif %}
+        <a href="/api/auth/logout" title="Keluar Akun" class="inline-flex items-center space-x-1.5 text-xs font-semibold px-3 py-2 min-h-[36px] rounded-md bg-white hover:bg-[#FDF0F1] text-[#931D2D] border border-[#E1E3DE] transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span>Keluar</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 flex-1">
+
+    {% if staff_kyc_pending or notice == 'staff_kyc_required' %}
+    <div id="staff-kyc-notice" role="status" class="bg-[#FEF7E6] border border-[#F3D89B] rounded-lg px-5 py-4 flex flex-wrap items-start justify-between gap-3 text-xs text-[#7A4B00]">
+      <div class="space-y-1">
+        <p class="font-bold text-sm">Verifikasi Identitas Staf Diperlukan Sebelum Membuka Konsol Mitra</p>
+        <p class="leading-relaxed">Sesuai kebijakan keamanan RBAC (<span class="font-mono">REQUIRE_STAFF_KYC</span>), akun staf wajib menyelesaikan verifikasi e-KTP dan liveness 3 tahap terlebih dahulu agar akses <span class="font-mono">/admin</span> terbuka.</p>
+      </div>
+      <button type="button" onclick="scrollToVerificationForm()" class="px-3.5 py-2 bg-white hover:bg-[#ECEEE9] border border-[#F3D89B] text-[#7A4B00] font-semibold rounded-md transition shrink-0">
+        Verifikasi Sekarang
+      </button>
+    </div>
+    {% endif %}
+
+    <!-- Identity & Region Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-6 border-b border-[#E1E3DE]">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-[#111312] tracking-tight">
+          Status Identitas, {{ dash.full_name or current_user.username }}
+        </h1>
+        <p class="text-xs sm:text-sm text-[#4A4F4B] mt-1">
+          NIK Terdaftar: <span id="dash-nik-masked" class="font-mono font-semibold text-[#111312] tabular-nums">{{ dash.nik_masked or '-' }}</span>
+          <span class="mx-2 text-[#D1D5CE]">/</span>
+          Wilayah: <span id="dash-region-label" class="font-medium text-[#111312]">{{ dash.region_label or '-' }}</span>
+        </p>
+      </div>
+      <span id="dash-status-pill" class="self-start sm:self-auto text-xs font-semibold px-3 py-1.5 rounded-md border {% if dash.is_kyc_verified %}bg-[#E6F1ED] text-[#064234] border-[#B7D9CF]{% elif dash.status_code == 'MANUAL_REVIEW' %}bg-[#FEF7E6] text-[#7A4B00] border-[#F3D89B]{% elif dash.status_code == 'REJECTED' %}bg-[#FDF0F1] text-[#931D2D] border-[#F3C4C9]{% else %}bg-[#ECEEE9] text-[#4A4F4B] border-[#E1E3DE]{% endif %}">
+        {{ dash.status_label or 'Menunggu Verifikasi e-KYC' }}
+      </span>
+    </div>
+
+    <!-- Single-Layer Progress Strip (Hairline Divided Columns) -->
+    <section aria-label="Progres verifikasi identitas" class="bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#E1E3DE] flex items-center justify-between">
+        <h2 class="text-xs font-semibold text-[#4A4F4B]">Progres Penerbitan KYC Pass</h2>
+        <span id="dash-stage-counter" class="text-xs font-mono font-semibold text-[#111312] tabular-nums">Tahap {{ dash.stage or 1 }} / 3</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E1E3DE]" id="account-progress-bar">
+        <div id="prog-step-1" class="p-4 border-t-2 border-[#0A5C48] space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-[#111312]">1. Akun NIK Terdaftar</span>
+            <span class="text-[11px] font-mono font-semibold text-[#064234]">SELESAI</span>
+          </div>
+          <p class="text-xs text-[#4A4F4B]">NIK 16 digit tervalidasi &amp; terkunci unik.</p>
+        </div>
+
+        <div id="prog-step-2" class="p-4 border-t-2 {% if dash.stage == 3 %}border-[#0A5C48]{% elif dash.status_code == 'MANUAL_REVIEW' %}border-[#B45309]{% elif dash.status_code == 'REJECTED' %}border-[#B91C1C]{% else %}border-[#111312]{% endif %} space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-[#111312]">2. Verifikasi e-KTP &amp; Liveness</span>
+            <span id="prog-step-2-tag" class="text-[11px] font-mono font-semibold text-[#111312]">
+              {% if dash.stage == 3 %}LOLOS{% elif dash.status_code == 'MANUAL_REVIEW' %}TINJAUAN{% elif dash.status_code == 'REJECTED' %}ULANGI{% else %}AKTIF{% endif %}
+            </span>
+          </div>
+          <p id="prog-step-2-desc" class="text-xs text-[#4A4F4B]">
+            {% if dash.stage == 3 %}e-KTP, liveness, dan wajah terverifikasi.{% elif dash.status_code == 'MANUAL_REVIEW' %}Menunggu pemeriksaan petugas kepatuhan.{% elif dash.status_code == 'REJECTED' %}Verifikasi gagal, silakan ulangi unggahan.{% else %}Unggah foto e-KTP dan selfie webcam 3 tahap.{% endif %}
+          </p>
+        </div>
+
+        <div id="prog-step-3" class="p-4 border-t-2 {% if dash.is_kyc_verified %}border-[#0A5C48]{% else %}border-transparent{% endif %} space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-[#111312]">3. Verified KYC Pass</span>
+            <span id="prog-step-3-tag" class="text-[11px] font-mono font-semibold text-[#4A4F4B]">
+              {% if dash.is_kyc_verified %}AKTIF{% else %}TERKUNCI{% endif %}
+            </span>
+          </div>
+          <p id="prog-step-3-desc" class="text-xs text-[#4A4F4B]">
+            {% if dash.is_kyc_verified %}Kredensial QR publik &amp; Sertifikat PDF siap digunakan.{% else %}Terbit otomatis setelah status APPROVED.{% endif %}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Verified KYC Pass & Audit History Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <section id="kyc-pass-card" aria-label="Kartu kredensial Verified KYC Pass" class="lg:col-span-5 bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg overflow-hidden">
+        <div class="h-1 w-full {% if dash.is_kyc_verified %}bg-[#0A5C48]{% else %}bg-[#E1E3DE]{% endif %}"></div>
+        <div class="px-5 py-4 border-b border-[#E1E3DE] flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-[#111312]">Verified KYC Pass</h2>
+            <span id="card-pass-id" class="text-xs font-mono font-semibold text-[#5F645F] tabular-nums">{{ dash.pass_id or 'BELUM_TERBIT' }}</span>
+          </div>
+          <span id="card-pass-status" class="text-xs font-semibold px-2.5 py-0.5 rounded-md border {% if dash.is_kyc_verified %}bg-[#E6F1ED] text-[#064234] border-[#B7D9CF]{% else %}bg-[#ECEEE9] text-[#4A4F4B] border-[#E1E3DE]{% endif %}">
+            {% if dash.is_kyc_verified %}Aktif{% else %}Belum Terbit{% endif %}
+          </span>
+        </div>
+
+        <div class="p-5 flex items-start justify-between gap-4">
+          <dl class="space-y-3 min-w-0 flex-1 text-xs">
+            <div>
+              <dt class="text-[#5F645F]">Pemegang Kredensial</dt>
+              <dd class="font-bold text-[#111312] truncate mt-0.5">{{ dash.full_name or current_user.username }}</dd>
+            </div>
+            <div>
+              <dt class="text-[#5F645F]">NIK Terverifikasi</dt>
+              <dd class="font-mono font-bold text-[#111312] tabular-nums mt-0.5">{{ dash.nik_masked or '-' }}</dd>
+            </div>
+            <div class="flex items-center space-x-5 pt-1">
+              <div>
+                <dt class="text-[#5F645F]">Biometrik</dt>
+                <dd id="card-bio-score" class="font-mono font-bold text-[#111312] tabular-nums mt-0.5">{% if dash.is_kyc_verified %}{{ dash.biometric_score }}%{% else %}-{% endif %}</dd>
               </div>
               <div>
-                <p class="text-xs sm:text-sm font-bold text-slate-800">
-                  Pilih atau seret foto KTP ke sini
-                </p>
-                <p class="text-[11px] text-slate-500 mt-0.5">JPG, PNG, atau WEBP</p>
+                <dt class="text-[#5F645F]">Liveness</dt>
+                <dd id="card-live-score" class="font-mono font-bold text-[#111312] tabular-nums mt-0.5">{% if dash.is_kyc_verified %}{{ dash.liveness_score }}%{% else %}-{% endif %}</dd>
+              </div>
+            </div>
+          </dl>
+
+          <div id="card-qr-box" class="shrink-0">
+            {% if dash.is_kyc_verified and dash.qr_data_uri %}
+              <img id="card-qr-img" src="{{ dash.qr_data_uri }}" alt="QR Code Verifikasi {{ dash.approved_request_id }}" class="w-24 h-24 object-contain bg-white p-1 border border-[#E1E3DE] rounded" width="96" height="96" />
+            {% else %}
+              <div class="w-24 h-24 bg-[#F6F7F5] flex flex-col items-center justify-center text-center p-2">
+                <i data-lucide="qr-code" class="w-5 h-5 text-[#5F645F]" aria-hidden="true"></i>
+                <span class="text-[11px] text-[#5F645F] mt-1 leading-tight">Terbit saat disetujui</span>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div id="card-action-area" class="px-5 py-4 bg-[#F6F7F5] border-t border-[#E1E3DE] space-y-2">
+          {% if dash.is_kyc_verified and dash.approved_request_id %}
+            <a id="btn-public-verify" href="{{ dash.public_verify_path }}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 min-h-[42px] px-4 rounded-md bg-white hover:bg-[#ECEEE9] border border-[#D1D5CE] text-[#111312] font-semibold text-xs inline-flex items-center justify-center space-x-2 transition">
+              <i data-lucide="external-link" class="w-4 h-4 text-[#0A5C48]" aria-hidden="true"></i>
+              <span>Lihat Bukti Verifikasi Publik (QR Code)</span>
+            </a>
+            <a id="btn-dashboard-pdf" href="/api/customer/certificate/{{ dash.approved_request_id }}" class="w-full py-2.5 min-h-[42px] px-4 rounded-md bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold text-xs inline-flex items-center justify-center space-x-2 transition">
+              <i data-lucide="file-down" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Unduh Sertifikat Audit e-KYC (PDF)</span>
+            </a>
+          {% else %}
+            <button type="button" onclick="scrollToVerificationForm()" class="w-full py-2.5 min-h-[42px] px-4 rounded-md bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold text-xs inline-flex items-center justify-center space-x-2 transition">
+              <i data-lucide="scan-face" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Mulai / Lanjutkan Verifikasi e-KYC</span>
+            </button>
+          {% endif %}
+        </div>
+      </section>
+
+      <section id="customer-history-card" aria-label="Riwayat verifikasi pengguna" class="lg:col-span-7 bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg overflow-hidden">
+        <div class="px-5 py-4 border-b border-[#E1E3DE] flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-[#111312]">Riwayat Verifikasi &amp; Audit</h2>
+            <p class="text-xs text-[#5F645F]">Catatan pemeriksaan yang tertaut ke NIK akun Anda.</p>
+          </div>
+          <button type="button" onclick="refreshCustomerDashboard()" class="px-3 py-1.5 text-xs font-semibold text-[#111312] bg-[#F6F7F5] hover:bg-[#ECEEE9] border border-[#E1E3DE] rounded-md inline-flex items-center space-x-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Segarkan</span>
+          </button>
+        </div>
+
+        <div id="customer-history-list" class="divide-y divide-[#E1E3DE]">
+          {% if not dash.history %}
+            <div class="p-8 text-center text-xs text-[#4A4F4B] space-y-1">
+              <p class="font-semibold text-[#111312]">Belum ada pengajuan verifikasi e-KYC.</p>
+              <p>Unggah foto e-KTP dan selesaikan uji wajah langsung di bawah untuk menerbitkan Verified KYC Pass.</p>
+            </div>
+          {% else %}
+            {% for item in dash.history %}
+              <div class="p-4 sm:px-5 space-y-2 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center space-x-2.5">
+                    <span class="font-mono font-bold text-[#111312] tabular-nums">{{ item.request_id }}</span>
+                    <span class="text-xs text-[#5F645F]">{{ item.timestamp }}</span>
+                  </div>
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded border {% if item.is_approved %}bg-[#E6F1ED] text-[#064234] border-[#B7D9CF]{% elif 'REVIEW' in item.status.upper() %}bg-[#FEF7E6] text-[#7A4B00] border-[#F3D89B]{% else %}bg-[#FDF0F1] text-[#931D2D] border-[#F3C4C9]{% endif %}">
+                    {{ item.status }}
+                  </span>
+                </div>
+                <p class="text-[#4A4F4B] leading-relaxed">{{ item.message }}</p>
+                {% if item.reviewer_notes %}
+                  <p class="text-xs bg-[#F6F7F5] px-3 py-2 rounded text-[#111312]">
+                    Catatan Petugas: {{ item.reviewer_notes }}
+                  </p>
+                {% endif %}
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#5F645F]">
+                  <span class="font-mono tabular-nums">Wajah: {{ item.biometric_score }}% | Liveness: {{ item.liveness_score }}%</span>
+                  <div class="flex items-center space-x-3">
+                    {% if item.is_approved %}
+                      <a href="{{ item.public_verify_path }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#111312] hover:underline">Bukti Publik</a>
+                      <a href="/api/customer/certificate/{{ item.request_id }}" class="font-semibold text-[#0A5C48] hover:underline">Unduh PDF</a>
+                    {% elif dash.can_submit_kyc %}
+                      <button type="button" onclick="scrollToVerificationForm()" class="px-2.5 py-1 bg-[#ECEEE9] hover:bg-[#E1E3DE] text-[#111312] font-semibold rounded transition">
+                        Ajukan Ulang
+                      </button>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </section>
+
+    </div>
+
+    <!-- VERIFICATION WORKSPACE (LOCKED WHEN APPROVED) -->
+    <section id="ekyc-verification-section" data-kyc-verified="{{ 'true' if dash.is_kyc_verified else 'false' }}" aria-label="Formulir verifikasi e-KYC">
+      <div id="kyc-locked-banner" class="{% if not dash.is_kyc_verified %}hidden{% endif %} bg-[#E6F1ED] border border-[#B7D9CF] rounded-lg p-6 space-y-1.5">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="shield-check" class="w-5 h-5 text-[#0A5C48]" aria-hidden="true"></i>
+          <h2 class="text-sm font-bold text-[#064234]">Verified KYC Pass Sudah Aktif (APPROVED)</h2>
+        </div>
+        <p class="text-xs text-[#064234] leading-relaxed">
+          NIK dan akun Anda telah lolos verifikasi. Pengajuan ulang dikunci untuk menjaga keunikan kredensial, dan Anda dapat membagikan bukti QR publik atau mengunduh Sertifikat Audit PDF kapan saja.
+        </p>
+      </div>
+
+      <div id="ekyc-form-wrapper" class="{% if dash.is_kyc_verified %}hidden{% endif %} pt-2 space-y-6">
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#E1E3DE]">
+          <div>
+            <h2 class="text-base font-bold text-[#111312]">Formulir Verifikasi Identitas 2-Faktor (KTP + Wajah)</h2>
+            <p class="text-xs text-[#5F645F]">NIK pada e-KTP harus sesuai dengan NIK terdaftar pada akun Anda.</p>
+          </div>
+          <span class="text-xs font-mono text-[#4A4F4B]">Pemrosesan Lokal CUDA/CPU</span>
+        </div>
+
+        <div id="form-container" class="space-y-6">
+
+          <!-- LANGKAH 1: UPLOAD FOTO KTP -->
+          <div id="dropzone-ktp" class="bg-[#FFFFFF] border border-dashed border-[#D1D5CE] hover:border-[#0A5C48] rounded-lg py-8 px-6 text-center transition cursor-pointer space-y-3">
+            <div class="flex items-center justify-between text-left pb-3 border-b border-[#E1E3DE]">
+              <label for="file-input-ktp" class="text-sm font-bold text-[#111312]">
+                1. Foto Kartu Tanda Penduduk (e-KTP)
+              </label>
+              <span class="text-xs text-[#5F645F]">JPG / PNG / WEBP</span>
+            </div>
+            <div id="ktp-prompt" class="space-y-2 py-4">
+              <i data-lucide="credit-card" class="w-6 h-6 text-[#0A5C48] mx-auto" aria-hidden="true"></i>
+              <div>
+                <p class="text-sm font-semibold text-[#111312]">Pilih atau seret foto e-KTP ke sini</p>
+                <p class="text-xs text-[#5F645F] mt-0.5">Pastikan seluruh teks terbaca jelas dan tidak terkena pantulan flash</p>
               </div>
             </div>
 
             <div id="ktp-preview-container" class="hidden space-y-3">
-              <div class="relative max-h-52 rounded-xl overflow-hidden bg-slate-900 border border-slate-200 inline-block w-full">
-                <img id="ktp-preview" src="" alt="Pratinjau KTP" class="w-full h-auto max-h-52 object-contain mx-auto" />
-              </div>
+              <div id="ktp-preview-slot" class="max-h-56 overflow-hidden bg-[#ECEEE9] flex items-center justify-center"></div>
               <div>
-                <button type="button" id="btn-change-ktp" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-lg border border-slate-300 shadow-xs inline-flex items-center space-x-1.5 transition">
-                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <button type="button" id="btn-change-ktp" class="px-3.5 py-2 bg-white hover:bg-[#ECEEE9] text-[#111312] text-xs font-semibold rounded-md border border-[#D1D5CE] inline-flex items-center space-x-1.5 transition">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5" aria-hidden="true"></i>
                   <span>Ganti Foto KTP</span>
                 </button>
               </div>
@@ -136,425 +837,359 @@
 
             <input type="file" id="file-input-ktp" accept="image/jpeg,image/png,image/webp,image/bmp" class="hidden" />
           </div>
-        </div>
 
-        <!-- ============================================================= -->
-        <!-- LANGKAH 2: VERIFIKASI BIOMETRIK WAJAH (SELFIE) -->
-        <!-- ============================================================= -->
-        <!-- ============================================================= -->
-        <!-- LANGKAH 2: VERIFIKASI BIOMETRIK WAJAH (LIVE WEBCAM ONLY) -->
-        <!-- ============================================================= -->
-        <div class="space-y-2 pt-2 border-t border-slate-100">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-              <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">2</span>
-              <label class="text-sm font-bold text-slate-800">
-                Verifikasi Wajah Langsung (Live Selfie)
-              </label>
+          <!-- LANGKAH 2: LIVE WEBCAM LIVENESS 3 TAHAP -->
+          <div class="bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-[#E1E3DE] flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-bold text-[#111312]">2. Verifikasi Wajah Langsung (Uji Liveness 3 Tahap)</span>
+              <span class="text-xs font-semibold text-[#064234]">Kamera Live Wajib</span>
             </div>
-            <!-- Lencana Kepatuhan Anti-Fraud -->
-            <span class="inline-flex items-center space-x-1.5 font-bold text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>Kamera Live Wajib (Anti-Foto Medsos)</span>
-            </span>
-          </div>
 
-          <!-- MODE WEBCAM LANGSUNG DENGAN TANTANGAN AKTIF (LIVENESS 3 TAHAP) -->
-          <div id="selfie-webcam-zone" class="border border-slate-200 bg-slate-950 rounded-2xl overflow-hidden relative text-center">
-            
-            <!-- Video Stream Container -->
-            <div id="video-wrapper" class="relative w-full aspect-[4/3] max-h-72 bg-slate-950 flex items-center justify-center overflow-hidden">
-              <video id="webcam-video" autoplay playsinline class="w-full h-full object-cover"></video>
-              <div id="face-guide-oval" class="face-guide-oval"></div>
+            <div id="selfie-webcam-zone" class="bg-[#141716] relative text-center">
+              <div id="video-wrapper" class="relative w-full aspect-[4/3] max-h-80 bg-[#141716] flex items-center justify-center overflow-hidden">
+                <video id="webcam-video" autoplay playsinline class="w-full h-full object-cover scale-x-[-1]"></video>
+                <div id="face-guide-oval" class="face-guide-oval"></div>
 
-              <!-- Petunjuk Tantangan Liveness Waktu Nyata -->
-              <div id="liveness-banner" class="absolute top-3 inset-x-3 mx-auto max-w-sm px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-700 backdrop-blur-md shadow-lg flex items-center justify-between transition-all">
-                <div class="flex items-center space-x-2.5 text-left">
-                  <div id="liveness-icon-box" class="w-7 h-7 rounded-lg bg-blue-600/30 border border-blue-500/50 text-blue-400 flex items-center justify-center text-xs font-bold font-mono">
-                    1
+                <div id="liveness-banner" class="absolute top-3 inset-x-3 mx-auto max-w-sm px-3.5 py-2 bg-[#141716]/90 text-[#F4F5F3] flex items-center justify-between border-b border-white/15">
+                  <div class="flex items-center space-x-2.5 text-left">
+                    <div id="liveness-icon-box" class="w-7 h-7 bg-[#0A5C48] text-white flex items-center justify-center text-xs font-bold font-mono">
+                      1
+                    </div>
+                    <div>
+                      <span id="liveness-step-title" class="text-[11px] font-mono font-semibold text-[#A8AEA9] block">Tahap 1 / 3: Posisi Wajah</span>
+                      <span id="liveness-instruction" class="text-xs font-semibold text-white block">Posisikan wajah lurus di dalam oval</span>
+                    </div>
                   </div>
+                  <div class="flex items-center space-x-1.5">
+                    <span id="step-dot-1" class="w-2.5 h-2.5 rounded-full bg-[#5EEAD4]"></span>
+                    <span id="step-dot-2" class="w-2.5 h-2.5 rounded-full bg-white/25"></span>
+                    <span id="step-dot-3" class="w-2.5 h-2.5 rounded-full bg-white/25"></span>
+                  </div>
+                </div>
+
+                <div class="absolute bottom-3 inset-x-0 flex flex-col items-center justify-center space-y-2 px-4">
+                  <span id="bottom-camera-hint" class="bg-[#141716]/90 px-3 py-1 rounded text-xs font-medium text-[#F4F5F3]">
+                    Posisikan wajah Anda di dalam oval panduan
+                  </span>
+
+                  <button type="button" id="btn-start-liveness" onclick="beginLivenessChallenge()" class="px-5 py-2.5 min-h-[42px] bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold text-xs rounded-md transition flex items-center space-x-2">
+                    <i data-lucide="scan-face" class="w-4 h-4" aria-hidden="true"></i>
+                    <span>Mulai Uji Wajah (Liveness)</span>
+                  </button>
+
+                  <button type="button" id="btn-snap-photo" onclick="captureSelfiePhoto()" class="hidden px-4 py-2 bg-white hover:bg-[#ECEEE9] text-[#111312] font-semibold text-xs rounded-md transition flex items-center space-x-1.5">
+                    <i data-lucide="camera" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                    <span>Ambil Langsung</span>
+                  </button>
+                </div>
+
+                <div id="capture-flash" class="hidden absolute inset-0 bg-white/80 pointer-events-none"></div>
+              </div>
+
+              <div id="selfie-snap-preview-wrap" class="hidden p-6 space-y-3 bg-[#F6F7F5] text-center">
+                <div id="selfie-snap-preview-slot" class="w-40 h-40 mx-auto rounded-full overflow-hidden bg-[#ECEEE9]"></div>
+                <div class="space-y-2">
+                  <span class="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#064234]">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-[#0A5C48]" aria-hidden="true"></i>
+                    <span>Uji 3-Tahap Liveness Terpenuhi</span>
+                  </span>
                   <div>
-                    <span id="liveness-step-title" class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">TAHAP 1 / 3: POSISI WAJAH</span>
-                    <span id="liveness-instruction" class="text-xs font-extrabold text-white block">Posisikan wajah lurus di dalam oval</span>
+                    <button type="button" id="btn-retake-photo" onclick="startWebcamStream()" class="px-3.5 py-2 bg-white hover:bg-[#ECEEE9] text-[#111312] text-xs font-semibold rounded-md border border-[#D1D5CE] inline-flex items-center space-x-1.5 transition">
+                      <i data-lucide="refresh-cw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                      <span>Ulangi Foto Selfie</span>
+                    </button>
                   </div>
                 </div>
-                <!-- Indikator 3 Tahap -->
-                <div class="flex items-center space-x-1.5">
-                  <span id="step-dot-1" class="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse"></span>
-                  <span id="step-dot-2" class="w-2 h-2 rounded-full bg-slate-700"></span>
-                  <span id="step-dot-3" class="w-2 h-2 rounded-full bg-slate-700"></span>
-                </div>
               </div>
-
-              <!-- Efek Flash Putih Saat Pengambilan Gambar -->
-              <div id="capture-flash" class="hidden absolute inset-0 bg-white z-20 pointer-events-none transition-opacity duration-300"></div>
-
-              <p id="bottom-camera-hint" class="absolute bottom-3 text-xs text-white bg-slate-900/80 px-3 py-1 rounded-full backdrop-blur-xs font-medium">
-                Posisikan wajah Anda di dalam lingkaran
-              </p>
+              <canvas id="selfie-canvas" class="hidden"></canvas>
             </div>
+          </div>
 
-            <!-- Pratinjau Hasil Tangkapan Kamera -->
-            <div id="selfie-snap-preview-wrap" class="hidden relative w-full aspect-[4/3] max-h-72 bg-slate-950 flex items-center justify-center overflow-hidden">
-              <img id="selfie-snap-preview" src="" alt="Pratinjau Selfie" class="w-full h-full object-cover" />
-              <div class="absolute top-3 right-3 text-xs bg-emerald-600 text-white font-bold px-3 py-1 rounded-full shadow-md flex items-center space-x-1.5 border border-emerald-400/30">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                <span>Liveness 100% Terverifikasi</span>
-              </div>
-            </div>
-
-            <!-- Toolbar Kontrol Kamera -->
-            <div class="p-3.5 bg-slate-900 flex items-center justify-center space-x-3 border-t border-slate-800">
-              <button type="button" id="btn-start-liveness" onclick="beginLivenessChallenge()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow-md flex items-center space-x-2 transition">
-                <i data-lucide="play" class="w-4 h-4"></i>
-                <span>Mulai Uji Wajah (Liveness)</span>
-              </button>
-              <button type="button" id="btn-snap-photo" onclick="captureSelfiePhoto()" class="hidden px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs font-semibold rounded-xl transition">
-                <span>Ambil Langsung</span>
-              </button>
-              <button type="button" id="btn-retake-photo" onclick="startWebcamStream()" class="hidden px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-xl border border-slate-700 flex items-center space-x-1.5 transition">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                <span>Ulangi Uji Wajah</span>
-              </button>
-            </div>
-
-            <canvas id="selfie-canvas" class="hidden"></canvas>
+          <!-- SUBMIT ACTION -->
+          <div>
+            <button type="button" id="btn-submit" disabled class="w-full py-3.5 min-h-[46px] px-6 rounded-md bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold text-sm disabled:opacity-45 disabled:bg-[#5F645F] transition flex items-center justify-center space-x-2">
+              <i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Kirim &amp; Verifikasi Identitas (KTP + Wajah)</span>
+            </button>
           </div>
 
         </div>
 
-        <!-- Tombol Aksi Utama -->
-        <div class="pt-2">
-          <button id="btn-submit" type="button" disabled class="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center space-x-2">
-            <i data-lucide="shield-check" class="w-4 h-4"></i>
-            <span>Kirim & Verifikasi Data (KTP + Wajah)</span>
-          </button>
-        </div>
-
-      </div>
-
-
-      <!-- ============================================================= -->
-      <!-- LOADING STATE (Hidden initially) -->
-      <!-- ============================================================= -->
-      <div id="loading-container" class="hidden p-12 text-center space-y-4">
-        <div class="w-16 h-16 mx-auto rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
-          <i data-lucide="loader-2" class="w-8 h-8 animate-spin"></i>
-        </div>
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Sedang memverifikasi data & biometrik wajah Anda...</h3>
-          <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-            AI lokal sedang mencocokkan pasfoto KTP dengan wajah selfie Anda serta memeriksa konsistensi nomor kependudukan.
-          </p>
-        </div>
-      </div>
-
-
-      <!-- ============================================================= -->
-      <!-- RESULT STATE 1: SUKSES / VALID (Hidden initially) -->
-      <!-- ============================================================= -->
-      <div id="success-container" class="hidden p-6 sm:p-8 space-y-6">
-        
-        <!-- Success Banner -->
-        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center space-y-2.5">
-          <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
-            <i data-lucide="check" class="w-7 h-7 stroke-[3]"></i>
+        <!-- LOADING STATE -->
+        <div id="loading-container" class="hidden bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg p-12 text-center space-y-3">
+          <div class="w-11 h-11 rounded-md bg-[#F6F7F5] text-[#0A5C48] flex items-center justify-center mx-auto">
+            <i data-lucide="loader-2" class="w-5 h-5 animate-spin" aria-hidden="true"></i>
           </div>
-          <h3 class="text-lg font-extrabold text-emerald-900">Identitas Berhasil Diverifikasi</h3>
-          <p class="text-xs text-emerald-700 max-w-md mx-auto leading-relaxed">
-            Data identitas KTP Anda sinkron dan biometrik wajah cocok dengan pasfoto resmi.
-          </p>
-
-          <!-- Status Integrasi Otomasi Webhook Enterprise -->
-          <div class="pt-1 flex items-center justify-center">
-            <span class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
-              <i data-lucide="zap" class="w-3.5 h-3.5 text-emerald-600"></i>
-              <span>✓ Data otomatis disinkronisasi ke sistem ERP/Database internal via Webhook</span>
-            </span>
+          <div class="space-y-1">
+            <h3 class="text-sm font-bold text-[#111312]">Memproses Verifikasi e-KYC...</h3>
+            <p class="text-xs text-[#4A4F4B] max-w-md mx-auto">
+              Sedang mengekstrak OCR KTP, memvalidasi kesesuaian NIK akun, menguji biometrik wajah, dan memeriksa integritas dokumen.
+            </p>
           </div>
         </div>
 
-        <!-- FITUR 1: KARTU PERBANDINGAN BIOMETRIK WAJAH (SIDE-BY-SIDE) -->
-        <div id="biometric-match-card" class="bg-blue-50/50 border border-blue-100 rounded-2xl p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center space-x-1.5">
-              <i data-lucide="scan-face" class="w-4 h-4 text-blue-600"></i>
-              <span>Pencocokan Biometrik Wajah 2-Faktor</span>
-            </span>
-            <span id="res-biometric-badge" class="text-xs font-bold text-emerald-700 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full">
-              Wajah Cocok
-            </span>
-          </div>
-
-          <div class="flex items-center justify-center space-x-6 sm:space-x-10 py-2">
-            
-            <!-- Pasfoto KTP -->
-            <div class="text-center space-y-1.5">
-              <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-slate-200 border-2 border-slate-300 shadow-sm mx-auto">
-                <img id="res-ktp-face" src="" alt="Pasfoto KTP" class="w-full h-full object-cover" />
-              </div>
-              <span class="text-[11px] font-semibold text-slate-500 block">Pasfoto KTP</span>
+        <!-- SUCCESS CONTAINER (FLAT HAIRLINE SECTIONS, ZERO NESTED CARDS) -->
+        <div id="success-container" class="hidden bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg p-6 sm:p-8 space-y-8">
+          <div class="flex items-center space-x-3 pb-5 border-b border-[#E1E3DE]">
+            <div class="w-10 h-10 rounded-md bg-[#E6F1ED] text-[#064234] flex items-center justify-center shrink-0">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-[#0A5C48]" aria-hidden="true"></i>
             </div>
-
-            <!-- Indicator Check Icon -->
-            <div class="flex flex-col items-center justify-center">
-              <div class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md">
-                <i data-lucide="check-check" class="w-5 h-5"></i>
-              </div>
-              <span id="res-similarity-score" class="text-[11px] font-bold text-emerald-600 mt-1 font-mono">94.2% Match</span>
-            </div>
-
-            <!-- Foto Selfie -->
-            <div class="text-center space-y-1.5">
-              <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-slate-200 border-2 border-blue-500 shadow-sm mx-auto">
-                <img id="res-selfie-face" src="" alt="Selfie" class="w-full h-full object-cover" />
-              </div>
-              <span class="text-[11px] font-semibold text-blue-600 block">Foto Selfie (Wajah Netral)</span>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- BUKTI 3 TAHAP LIVENESS -->
-        <div id="liveness-proofs-card" class="bg-blue-50/50 border border-blue-200/80 rounded-2xl p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
-              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
-              <span>Bukti Uji Kehidupan 3-Tahap (Liveness Proofs)</span>
-            </span>
-            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full">
-              Lolos 100% (Terverifikasi)
-            </span>
-          </div>
-          <div class="grid grid-cols-3 gap-2.5 text-center pt-1">
-            <div class="bg-white p-2.5 rounded-xl border border-blue-200 shadow-2xs">
-              <div class="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 mx-auto mb-1.5 border-2 border-blue-400">
-                <img id="res-thumb-neutral" src="" class="w-full h-full object-cover" />
-              </div>
-              <span class="text-[10px] font-bold text-blue-900 block">1. Wajah Netral</span>
-              <span class="text-[9px] text-blue-600 font-medium block">Baseline Biometrik</span>
-            </div>
-            <div class="bg-white p-2.5 rounded-xl border border-amber-200 shadow-2xs">
-              <div class="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 mx-auto mb-1.5 border-2 border-amber-400">
-                <img id="res-thumb-blink" src="" class="w-full h-full object-cover" />
-              </div>
-              <span class="text-[10px] font-bold text-amber-900 block">2. Uji Kedip</span>
-              <span class="text-[9px] text-amber-600 font-medium block">Liveness 3D Mata</span>
-            </div>
-            <div class="bg-white p-2.5 rounded-xl border border-purple-200 shadow-2xs">
-              <div class="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 mx-auto mb-1.5 border-2 border-purple-400">
-                <img id="res-thumb-mouth" src="" class="w-full h-full object-cover" />
-              </div>
-              <span class="text-[10px] font-bold text-purple-900 block">3. Buka Mulut</span>
-              <span class="text-[9px] text-purple-600 font-medium block">Gerakan Wajah Aktif</span>
+            <div>
+              <h3 class="text-base font-bold text-[#111312]">Identitas Terverifikasi (APPROVED)</h3>
+              <p class="text-xs text-[#4A4F4B]">Verified KYC Pass &amp; bukti publik QR Code telah diterbitkan.</p>
             </div>
           </div>
-        </div>
 
-        <!-- FITUR 2: PREVIEW KTP AUTO-CROP & DESKEWED -->
-        <div id="deskew-preview-card" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-700 flex items-center space-x-1.5">
-              <i data-lucide="crop" class="w-4 h-4 text-blue-600"></i>
-              <span>Hasil Auto-Crop & Pelurusan Sudut KTP</span>
-            </span>
-            <span id="deskew-badge" class="text-[11px] font-bold text-blue-700 bg-blue-100 border border-blue-200 px-2.5 py-0.5 rounded-full">
-              Tegak 90° (Deskewed)
-            </span>
-          </div>
-          <div class="rounded-xl overflow-hidden border border-slate-300 max-h-48 bg-slate-900 flex items-center justify-center">
-            <img id="res-deskewed-img" src="" alt="KTP Deskewed" class="w-full h-auto max-h-48 object-contain" />
-          </div>
-        </div>
-
-        <!-- Ringkasan Data Nasabah -->
-        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-3.5 text-sm">
-          <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Rincian Data Terverifikasi
-          </h4>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div class="bg-white p-3 rounded-xl border border-slate-200">
-              <span class="text-xs text-slate-500 block">Nama Lengkap</span>
-              <span id="res-nama" class="font-bold text-slate-900 text-sm">-</span>
-            </div>
-
-            <div class="bg-white p-3 rounded-xl border border-slate-200">
-              <span class="text-xs text-slate-500 block">Nomor KTP (NIK)</span>
-              <span id="res-nik" class="font-bold text-slate-900 text-sm font-mono tracking-wider">-</span>
-            </div>
-
-            <div class="bg-white p-3 rounded-xl border border-slate-200">
-              <span class="text-xs text-slate-500 block">Tanggal Lahir</span>
-              <span id="res-dob" class="font-semibold text-slate-900 text-sm">-</span>
-            </div>
-
-            <div class="bg-white p-3 rounded-xl border border-slate-200">
-              <span class="text-xs text-slate-500 block">Status Validasi</span>
-              <span class="inline-flex items-center space-x-1 font-bold text-emerald-600 text-xs bg-emerald-50 px-2 py-0.5 rounded-md mt-0.5">
-                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                <span>Tersinkronisasi (Valid)</span>
+          <div id="biometric-match-card" class="space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[#111312]">Pencocokan Wajah 2-Faktor</span>
+              <span id="res-biometric-badge" class="text-xs font-semibold text-[#064234] bg-[#E6F1ED] px-2.5 py-0.5 rounded">
+                Wajah Terverifikasi Cocok
               </span>
             </div>
 
-            <div class="bg-white p-3 rounded-xl border border-slate-200 sm:col-span-2">
-              <span class="text-xs text-slate-500 block">Alamat / Wilayah Fisik</span>
-              <span id="res-alamat" class="font-semibold text-slate-900 text-sm">-</span>
-            </div>
-
-            <!-- FITUR 3: DATA WILAYAH RESMI DUKCAPIL -->
-            <div class="bg-blue-50/40 p-3 rounded-xl border border-blue-200 sm:col-span-2">
-              <div class="flex items-center justify-between mb-1">
-                <span class="text-xs font-semibold text-blue-900 flex items-center space-x-1">
-                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-600"></i>
-                  <span>Wilayah Resmi Dukcapil (6-Digit NIK)</span>
-                </span>
-                <span id="res-region-badge" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                  Sinkron Kemendagri
-                </span>
+            <div class="flex items-center justify-center space-x-8 sm:space-x-12 py-2">
+              <div class="text-center space-y-1.5">
+                <div id="res-ktp-face-slot" class="w-24 h-24 sm:w-28 sm:h-28 overflow-hidden bg-[#ECEEE9] mx-auto flex items-center justify-center"></div>
+                <span class="text-xs font-medium text-[#4A4F4B] block">Pasfoto KTP</span>
               </div>
-              <span id="res-dukcapil-region" class="font-bold text-slate-900 text-sm block">-</span>
+
+              <div class="flex flex-col items-center justify-center">
+                <div class="w-9 h-9 rounded-md bg-[#0A5C48] text-white flex items-center justify-center">
+                  <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
+                </div>
+                <span id="res-similarity-score" class="text-xs font-bold text-[#064234] mt-1 font-mono tabular-nums">95% Match</span>
+              </div>
+
+              <div class="text-center space-y-1.5">
+                <div id="res-selfie-face-slot" class="w-24 h-24 sm:w-28 sm:h-28 overflow-hidden bg-[#ECEEE9] mx-auto flex items-center justify-center"></div>
+                <span class="text-xs font-medium text-[#4A4F4B] block">Selfie Langsung</span>
+              </div>
             </div>
+          </div>
+
+          <div id="liveness-proofs-card" class="pt-6 border-t border-[#E1E3DE] space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[#111312]">Bukti Uji Kehidupan (3-Tahap Liveness)</span>
+              <span class="text-xs font-semibold text-[#064234]">Manusia Asli</span>
+            </div>
+            <div class="grid grid-cols-3 gap-4 text-center">
+              <div class="space-y-1.5">
+                <div id="res-thumb-neutral-slot" class="w-16 h-16 overflow-hidden bg-[#ECEEE9] mx-auto"></div>
+                <span class="text-xs font-medium text-[#4A4F4B] block">1. Wajah Netral</span>
+              </div>
+              <div class="space-y-1.5">
+                <div id="res-thumb-blink-slot" class="w-16 h-16 overflow-hidden bg-[#ECEEE9] mx-auto"></div>
+                <span class="text-xs font-medium text-[#4A4F4B] block">2. Uji Kedip</span>
+              </div>
+              <div class="space-y-1.5">
+                <div id="res-thumb-mouth-slot" class="w-16 h-16 overflow-hidden bg-[#ECEEE9] mx-auto"></div>
+                <span class="text-xs font-medium text-[#4A4F4B] block">3. Buka Mulut</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="deskew-preview-card" class="hidden pt-6 border-t border-[#E1E3DE] space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[#111312]">Hasil Auto-Crop &amp; Pelurusan KTP</span>
+              <span id="deskew-badge" class="text-xs font-medium text-[#4A4F4B]">Posisi Presisi</span>
+            </div>
+            <div id="res-deskewed-img-slot" class="overflow-hidden max-h-48 bg-[#ECEEE9] flex items-center justify-center"></div>
+          </div>
+
+          <dl class="divide-y divide-[#E1E3DE] border-y border-[#E1E3DE] text-xs">
+            <div class="py-3 flex justify-between gap-4">
+              <dt class="text-[#5F645F]">Nama Lengkap</dt>
+              <dd id="res-nama" class="font-bold text-[#111312] text-right">-</dd>
+            </div>
+            <div class="py-3 flex justify-between gap-4">
+              <dt class="text-[#5F645F]">Nomor KTP (NIK)</dt>
+              <dd id="res-nik" class="font-bold font-mono text-[#111312] tabular-nums text-right">-</dd>
+            </div>
+            <div class="py-3 flex justify-between gap-4">
+              <dt class="text-[#5F645F]">Tanggal Lahir</dt>
+              <dd id="res-dob" class="font-semibold text-[#111312] text-right">-</dd>
+            </div>
+            <div class="py-3 flex justify-between gap-4">
+              <dt class="text-[#5F645F]">Alamat Fisik</dt>
+              <dd id="res-alamat" class="font-semibold text-[#111312] text-right">-</dd>
+            </div>
+            <div class="py-3 flex justify-between gap-4">
+              <dt class="text-[#5F645F]">Wilayah Dukcapil (<span id="res-region-badge" class="text-[#0A5C48] font-semibold">Sinkron Kemendagri</span>)</dt>
+              <dd id="res-dukcapil-region" class="font-bold text-[#111312] text-right">-</dd>
+            </div>
+          </dl>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <a id="btn-res-public-verify" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-3 min-h-[44px] px-4 rounded-md bg-white hover:bg-[#ECEEE9] border border-[#D1D5CE] text-[#111312] font-semibold text-xs flex items-center justify-center space-x-2 transition">
+              <i data-lucide="external-link" class="w-4 h-4 text-[#0A5C48]" aria-hidden="true"></i>
+              <span>Lihat Bukti Verifikasi Publik (QR)</span>
+            </a>
+            <button type="button" id="btn-download-pdf" onclick="downloadAuditCertificate()" class="w-full py-3 min-h-[44px] px-4 rounded-md bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold text-xs flex items-center justify-center space-x-2 transition">
+              <i data-lucide="file-down" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Unduh Sertifikat Audit e-KYC (PDF)</span>
+            </button>
           </div>
         </div>
 
-        <!-- Tombol Lanjutan & Cetak PDF -->
-        <div class="space-y-2.5 pt-1">
-          <!-- Tombol Download Sertifikat PDF Resmi -->
-          <button type="button" id="btn-download-pdf" onclick="downloadAuditCertificate()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 flex items-center justify-center space-x-2 transition">
-            <i data-lucide="file-down" class="w-4 h-4"></i>
-            <span>Unduh Sertifikat Audit e-KYC (PDF Resmi)</span>
-          </button>
+        <!-- ERROR / MANUAL REVIEW CONTAINER (FLAT HAIRLINES) -->
+        <div id="error-container" class="hidden bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg p-6 sm:p-8 space-y-6">
+          <div id="error-banner-box" class="border-l-2 border-[#B91C1C] pl-4 py-1 space-y-1.5">
+            <div class="flex items-center space-x-2">
+              <span id="error-banner-icon-wrap" class="text-[#B91C1C] inline-flex items-center">
+                <i data-lucide="shield-alert" class="w-4 h-4" aria-hidden="true"></i>
+              </span>
+              <h3 id="error-banner-title" class="text-base font-bold text-[#931D2D]">Verifikasi Ditolak / Tidak Sesuai</h3>
+            </div>
+            <p id="error-message" class="text-xs text-[#4A4F4B] leading-relaxed">
+              Data tidak sesuai atau biometrik wajah tidak cocok dengan pasfoto KTP.
+            </p>
+          </div>
 
-          <!-- Tombol Reset untuk Pengujian / Nasabah Lain -->
-          <button type="button" onclick="resetToUpload()" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center justify-center space-x-1.5">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-slate-500"></i>
-            <span>Verifikasi KTP Lain</span>
-          </button>
+          <div id="err-biometric-card" class="hidden pt-4 border-t border-[#E1E3DE] space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[#111312]">Analisis Pencocokan Wajah</span>
+              <span id="err-biometric-badge" class="text-xs font-semibold text-[#931D2D] bg-[#FDF0F1] px-2.5 py-0.5 rounded">
+                Wajah Berbeda (Ditolak)
+              </span>
+            </div>
+
+            <div class="flex items-center justify-center space-x-8 sm:space-x-12 py-2">
+              <div class="text-center space-y-1.5">
+                <div id="err-ktp-face-slot" class="w-24 h-24 sm:w-28 sm:h-28 overflow-hidden bg-[#ECEEE9] mx-auto"></div>
+                <span class="text-xs font-medium text-[#4A4F4B] block">Pasfoto KTP</span>
+              </div>
+
+              <div class="flex flex-col items-center justify-center">
+                <div id="err-biometric-icon-box" class="w-9 h-9 rounded-md bg-[#B91C1C] text-white flex items-center justify-center">
+                  <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+                </div>
+                <span id="err-similarity-score" class="text-xs font-bold text-[#931D2D] mt-1 font-mono tabular-nums">0% Match</span>
+              </div>
+
+              <div class="text-center space-y-1.5">
+                <div id="err-selfie-frame" class="w-24 h-24 sm:w-28 sm:h-28 overflow-hidden bg-[#ECEEE9] mx-auto">
+                  <div id="err-selfie-face-slot" class="w-full h-full"></div>
+                </div>
+                <span class="text-xs font-medium text-[#4A4F4B] block">Foto Selfie (Netral)</span>
+              </div>
+            </div>
+
+            <p id="err-biometric-note" class="text-xs text-center text-[#931D2D] bg-[#FDF0F1] p-3 rounded-md">
+              Sistem mendeteksi bahwa wajah Anda tidak cocok dengan foto pemilik sah KTP ini.
+            </p>
+          </div>
+
+          <div class="border-t border-[#E1E3DE] pt-4 space-y-2 text-xs text-[#4A4F4B]">
+            <h4 class="font-bold text-[#111312]">Panduan Perbaikan</h4>
+            <ul class="list-disc list-inside space-y-1 leading-relaxed">
+              <li>Pastikan KTP yang diunggah milik Anda sendiri (NIK pada e-KTP harus sama dengan NIK terdaftar pada akun).</li>
+              <li>Ambil foto e-KTP di tempat terang tanpa pantulan lampu flash dan pastikan wajah menghadap lurus ke kamera.</li>
+            </ul>
+          </div>
+
+          <div id="retry-verify-wrap">
+            <button type="button" onclick="resetToUpload()" class="w-full py-3 min-h-[44px] px-6 rounded-md bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold text-sm transition flex items-center justify-center space-x-2">
+              <i data-lucide="refresh-ccw" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Ajukan Verifikasi Ulang</span>
+            </button>
+          </div>
         </div>
 
       </div>
-
-
-      <!-- ============================================================= -->
-      <!-- RESULT STATE 2: GAGAL / ANOMALI (Hidden initially) -->
-      <!-- ============================================================= -->
-      <div id="error-container" class="hidden p-6 sm:p-8 space-y-6">
-        
-        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-5 text-center space-y-2">
-          <div class="w-14 h-14 mx-auto rounded-full bg-rose-500 text-white flex items-center justify-center shadow-md shadow-rose-500/20">
-            <i data-lucide="shield-alert" class="w-7 h-7"></i>
-          </div>
-          <h3 class="text-lg font-extrabold text-rose-900">Verifikasi Ditolak / Tidak Sesuai</h3>
-          <p id="error-message" class="text-xs text-rose-800 max-w-md mx-auto leading-relaxed">
-            Data tidak sesuai atau biometrik wajah tidak cocok dengan pasfoto KTP.
-          </p>
-        </div>
-
-        <!-- VISUALISASI PERBANDINGAN BIOMETRIK SAAT GAGAL (KTP ORANG LAIN) -->
-        <div id="err-biometric-card" class="hidden bg-rose-50/40 border border-rose-200 rounded-2xl p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center space-x-1.5">
-              <i data-lucide="scan-face" class="w-4 h-4 text-rose-600"></i>
-              <span>Analisis Biometrik FaceNet</span>
-            </span>
-            <span id="err-biometric-badge" class="text-xs font-bold text-rose-700 bg-rose-100 border border-rose-300 px-2.5 py-0.5 rounded-full">
-              Wajah Berbeda (Ditolak)
-            </span>
-          </div>
-
-          <div class="flex items-center justify-center space-x-6 sm:space-x-10 py-2">
-            <!-- Pasfoto KTP -->
-            <div class="text-center space-y-1.5">
-              <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-slate-200 border-2 border-slate-300 shadow-sm mx-auto">
-                <img id="err-ktp-face" src="" alt="Pasfoto KTP" class="w-full h-full object-cover" />
-              </div>
-              <span class="text-[11px] font-semibold text-slate-500 block">Pasfoto KTP</span>
-            </div>
-
-            <!-- Indicator Reject Icon -->
-            <div class="flex flex-col items-center justify-center">
-              <div class="w-9 h-9 rounded-full bg-rose-500 text-white flex items-center justify-center shadow-md">
-                <i data-lucide="x" class="w-5 h-5"></i>
-              </div>
-              <span id="err-similarity-score" class="text-[11px] font-bold text-rose-600 mt-1 font-mono">12.4% Match</span>
-            </div>
-
-            <!-- Foto Selfie -->
-            <div class="text-center space-y-1.5">
-              <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-slate-200 border-2 border-rose-400 shadow-sm mx-auto">
-                <img id="err-selfie-face" src="" alt="Selfie" class="w-full h-full object-cover" />
-              </div>
-              <span class="text-[11px] font-semibold text-slate-500 block">Foto Selfie (Wajah Netral)</span>
-            </div>
-          </div>
-
-          <p class="text-[11px] text-center text-rose-700 bg-rose-100/60 p-2 rounded-xl border border-rose-200">
-            Sistem mendeteksi bahwa wajah Anda tidak cocok dengan foto pemilik sah KTP ini.
-          </p>
-        </div>
-
-        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-3 text-xs text-slate-600">
-          <h4 class="font-bold text-slate-800 text-sm flex items-center space-x-1.5">
-            <i data-lucide="help-circle" class="w-4 h-4 text-blue-600"></i>
-            <span>Kemungkinan kendala:</span>
-          </h4>
-          <ul class="list-disc list-inside space-y-1.5 pl-1 leading-relaxed">
-            <li><strong>Penggunaan KTP Orang Lain:</strong> Sistem perbankan wajib memastikan bahwa pendaftar adalah pemilik asli KTP.</li>
-            <li><strong>Pencahayaan & Sudut:</strong> Pastikan wajah menghadap lurus ke depan tanpa tertutup poni, kacamata hitam, atau bayangan gelap.</li>
-          </ul>
-        </div>
-
-        <div>
-          <button type="button" onclick="resetToUpload()" class="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition flex items-center justify-center space-x-2">
-            <i data-lucide="refresh-ccw" class="w-4 h-4"></i>
-            <span>Coba Verifikasi Ulang</span>
-          </button>
-        </div>
-
-      </div>
-
-    </div>
+    </section>
 
   </main>
 
-  <!-- ================================================================= -->
-  <!-- FOOTER -->
-  <!-- ================================================================= -->
-  <footer class="bg-white border-t border-slate-200/80 py-4 mt-8">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500">
-      <span>&copy; 2026 Layanan e-KYC Mandiri. Hak cipta dilindungi.</span>
-      <span class="mt-1 sm:mt-0 font-medium">Pemrosesan AI & Biometrik 100% Lokal</span>
+  <footer class="bg-[#FFFFFF] border-t border-[#E1E3DE] py-5 mt-8">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between text-xs text-[#5F645F]">
+      <span>&copy; 2026 VerifID Indonesia. Hak cipta dilindungi.</span>
+      <span class="mt-1 sm:mt-0 font-medium">Pemrosesan Biometrik Lokal Terenkripsi</span>
     </div>
   </footer>
 
+  <!-- FLOATING CUSTOMER-SCOPED RAG ASSISTANT (TERBATAS PANDUAN & STATUS MILIK SENDIRI) -->
+  <div id="customer-copilot-container" class="fixed bottom-5 right-5 z-40">
+    <div id="customer-copilot-window" class="hidden mb-3 w-[340px] sm:w-[390px] bg-[#FFFFFF] rounded-lg border border-[#E1E3DE] flex flex-col overflow-hidden" style="height: 460px;">
+      <div class="px-4 py-3.5 bg-[#FFFFFF] border-b border-[#E1E3DE] flex items-center justify-between">
+        <div>
+          <h4 class="font-bold text-xs text-[#111312]">Asisten Bantuan e-KYC</h4>
+          <span class="text-xs text-[#5F645F] block">Panduan &amp; status akun Anda (Terbatas)</span>
+        </div>
+        <button type="button" onclick="toggleCustomerAssistant()" aria-label="Tutup asisten" class="text-[#5F645F] hover:text-[#111312] p-1 transition">
+          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
 
-  <!-- ================================================================= -->
-  <!-- CLIENT JAVASCRIPT -->
-  <!-- ================================================================= -->
+      <div class="px-3 py-2 bg-[#F6F7F5] border-b border-[#E1E3DE] flex items-center space-x-1.5 overflow-x-auto text-xs shrink-0">
+        <button type="button" onclick="askCustomerPreset('Cek status kyc saya')" class="px-2.5 py-1 bg-white hover:bg-[#ECEEE9] text-[#111312] font-semibold rounded border border-[#E1E3DE] whitespace-nowrap transition">
+          Status Saya
+        </button>
+        <button type="button" onclick="askCustomerPreset('Bagaimana cara lolos uji kedip kamera?')" class="px-2.5 py-1 bg-white hover:bg-[#ECEEE9] text-[#111312] font-semibold rounded border border-[#E1E3DE] whitespace-nowrap transition">
+          Tips Uji Kedip
+        </button>
+        <button type="button" onclick="askCustomerPreset('Apakah data wajah saya aman sesuai UU PDP?')" class="px-2.5 py-1 bg-white hover:bg-[#ECEEE9] text-[#111312] font-semibold rounded border border-[#E1E3DE] whitespace-nowrap transition">
+          Privasi UU PDP
+        </button>
+      </div>
+
+      <div id="customer-copilot-messages" class="flex-1 p-4 space-y-3 overflow-y-auto bg-[#F6F7F5] text-xs">
+        <div class="bg-white p-3 rounded-lg text-[#111312] leading-relaxed">
+          Tanyakan kendala foto e-KTP, cara uji kamera liveness, perlindungan data UU PDP, atau status verifikasi akun Anda sendiri.
+        </div>
+      </div>
+
+      <form onsubmit="submitCustomerAssistant(event)" class="p-3 bg-white border-t border-[#E1E3DE] flex items-center space-x-2">
+        <input
+          type="text"
+          id="customer-copilot-input"
+          autocomplete="off"
+          aria-label="Pertanyaan bantuan e-KYC"
+          placeholder="Tanya kendala KTP atau status Anda..."
+          class="flex-1 px-3 py-2 text-xs bg-[#F6F7F5] border border-[#D1D5CE] rounded-md focus:bg-white focus:border-[#0A5C48] text-[#111312]"
+        />
+        <button type="submit" aria-label="Kirim pertanyaan bantuan" class="p-2.5 min-w-[40px] min-h-[40px] bg-[#0A5C48] hover:bg-[#074737] text-white rounded-md transition flex items-center justify-center">
+          <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </form>
+    </div>
+
+    <button
+      type="button"
+      id="customer-copilot-toggle-btn"
+      onclick="toggleCustomerAssistant()"
+      class="ml-auto px-4 py-3 min-h-[44px] bg-[#0A5C48] hover:bg-[#074737] text-white rounded-lg flex items-center space-x-2 font-semibold text-xs transition"
+    >
+      <i data-lucide="help-circle" class="w-4 h-4" aria-hidden="true"></i>
+      <span>Bantuan e-KYC</span>
+    </button>
+  </div>
+
   <script>
     let selectedKtpFile = null;
     let selectedSelfieBlob = null;
+    let latestSelfiePreviewUrl = '';
     let webcamStream = null;
 
-    // DOM Elements - KTP
+    const kycVerificationSection = document.getElementById('ekyc-verification-section');
+    let isKycVerifiedLocked = Boolean(kycVerificationSection && kycVerificationSection.dataset.kycVerified === 'true');
+
     const dropzoneKtp = document.getElementById('dropzone-ktp');
     const fileInputKtp = document.getElementById('file-input-ktp');
     const ktpPrompt = document.getElementById('ktp-prompt');
     const ktpPreviewContainer = document.getElementById('ktp-preview-container');
-    const ktpPreview = document.getElementById('ktp-preview');
+    const ktpPreviewSlot = document.getElementById('ktp-preview-slot');
     const btnChangeKtp = document.getElementById('btn-change-ktp');
 
-    // DOM Elements - Webcam / Selfie
     const webcamVideo = document.getElementById('webcam-video');
     const selfieCanvas = document.getElementById('selfie-canvas');
     const videoWrapper = document.getElementById('video-wrapper');
     const selfieSnapPreviewWrap = document.getElementById('selfie-snap-preview-wrap');
-    const selfieSnapPreview = document.getElementById('selfie-snap-preview');
+    const selfieSnapPreviewSlot = document.getElementById('selfie-snap-preview-slot');
+    const btnStartLiveness = document.getElementById('btn-start-liveness');
     const btnSnapPhoto = document.getElementById('btn-snap-photo');
     const btnRetakePhoto = document.getElementById('btn-retake-photo');
 
-    // Form Controls
     const btnSubmit = document.getElementById('btn-submit');
     const formContainer = document.getElementById('form-container');
     const loadingContainer = document.getElementById('loading-container');
@@ -562,81 +1197,262 @@
     const errorContainer = document.getElementById('error-container');
     const errorMessage = document.getElementById('error-message');
 
-    // Results
     const resNama = document.getElementById('res-nama');
     const resNik = document.getElementById('res-nik');
     const resDob = document.getElementById('res-dob');
     const resAlamat = document.getElementById('res-alamat');
-    const resKtpFace = document.getElementById('res-ktp-face');
-    const resSelfieFace = document.getElementById('res-selfie-face');
     const resSimilarityScore = document.getElementById('res-similarity-score');
-    const resBiometricBadge = document.getElementById('res-biometric-badge');
 
-    lucide.createIcons();
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
-    // 1. KTP File Handlers
-    dropzoneKtp.addEventListener('click', (e) => {
-      if (e.target.closest('#btn-change-ktp')) return;
-      fileInputKtp.click();
-    });
+    function setImageSlot(slotOrId, src, altText, cls) {
+      const container = typeof slotOrId === 'string' ? document.getElementById(slotOrId) : slotOrId;
+      if (!container) return;
+      container.innerHTML = '';
+      if (!src) return;
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = altText || '';
+      img.className = cls || 'w-full h-full object-cover';
+      container.appendChild(img);
+    }
 
-    btnChangeKtp.addEventListener('click', (e) => {
-      e.stopPropagation();
-      fileInputKtp.click();
-    });
+    function scrollToVerificationForm() {
+      const target = document.getElementById('ekyc-verification-section');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
-    fileInputKtp.addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) {
-        handleKtpSelect(e.target.files[0]);
+    async function refreshCustomerDashboard() {
+      try {
+        const res = await fetch('/api/customer/dashboard');
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok || !data.success || !data.dashboard) return;
+        const d = data.dashboard;
+        isKycVerifiedLocked = Boolean(d.is_kyc_verified);
+
+        const nikEl = document.getElementById('dash-nik-masked');
+        if (nikEl && d.nik_masked) nikEl.textContent = d.nik_masked;
+        const regEl = document.getElementById('dash-region-label');
+        if (regEl && d.region_label) regEl.textContent = d.region_label;
+
+        const pill = document.getElementById('dash-status-pill');
+        if (pill) {
+          pill.textContent = d.status_label || '-';
+          pill.className = 'self-start sm:self-auto text-xs font-semibold px-3 py-1.5 rounded-md border ' + (
+            d.is_kyc_verified
+              ? 'bg-[#E6F1ED] text-[#064234] border-[#B7D9CF]'
+              : d.status_code === 'MANUAL_REVIEW'
+                ? 'bg-[#FEF7E6] text-[#7A4B00] border-[#F3D89B]'
+                : d.status_code === 'REJECTED'
+                  ? 'bg-[#FDF0F1] text-[#931D2D] border-[#F3C4C9]'
+                  : 'bg-[#ECEEE9] text-[#4A4F4B] border-[#E1E3DE]'
+          );
+        }
+
+        const stageCounter = document.getElementById('dash-stage-counter');
+        if (stageCounter) stageCounter.textContent = `Tahap ${d.stage} / 3`;
+
+        const step2 = document.getElementById('prog-step-2');
+        const step2Tag = document.getElementById('prog-step-2-tag');
+        const step2Desc = document.getElementById('prog-step-2-desc');
+        if (step2 && step2Tag && step2Desc) {
+          if (d.stage === 3) {
+            step2.className = 'p-4 border-t-2 border-[#0A5C48] space-y-1';
+            step2Tag.textContent = 'LOLOS';
+            step2Desc.textContent = 'e-KTP, liveness, dan wajah terverifikasi.';
+          } else if (d.status_code === 'MANUAL_REVIEW') {
+            step2.className = 'p-4 border-t-2 border-[#B45309] space-y-1';
+            step2Tag.textContent = 'TINJAUAN';
+            step2Desc.textContent = 'Menunggu pemeriksaan petugas kepatuhan.';
+          } else if (d.status_code === 'REJECTED') {
+            step2.className = 'p-4 border-t-2 border-[#B91C1C] space-y-1';
+            step2Tag.textContent = 'ULANGI';
+            step2Desc.textContent = 'Verifikasi gagal, silakan ulangi unggahan.';
+          } else {
+            step2.className = 'p-4 border-t-2 border-[#111312] space-y-1';
+            step2Tag.textContent = 'AKTIF';
+            step2Desc.textContent = 'Unggah foto e-KTP dan selfie webcam 3 tahap.';
+          }
+        }
+
+        const step3 = document.getElementById('prog-step-3');
+        const step3Tag = document.getElementById('prog-step-3-tag');
+        const step3Desc = document.getElementById('prog-step-3-desc');
+        if (step3 && step3Tag && step3Desc) {
+          step3.className = `p-4 border-t-2 space-y-1 ${d.is_kyc_verified ? 'border-[#0A5C48]' : 'border-transparent'}`;
+          step3Tag.textContent = d.is_kyc_verified ? 'AKTIF' : 'TERKUNCI';
+          step3Desc.textContent = d.is_kyc_verified
+            ? 'Kredensial QR publik & Sertifikat PDF siap digunakan.'
+            : 'Terbit otomatis setelah status APPROVED.';
+        }
+
+        const cardStatus = document.getElementById('card-pass-status');
+        const cardPassId = document.getElementById('card-pass-id');
+        const cardBio = document.getElementById('card-bio-score');
+        const cardLive = document.getElementById('card-live-score');
+        const cardQrBox = document.getElementById('card-qr-box');
+        const cardActionArea = document.getElementById('card-action-area');
+
+        if (cardStatus) {
+          cardStatus.textContent = d.is_kyc_verified ? 'Aktif' : 'Belum Terbit';
+          cardStatus.className = `text-xs font-semibold px-2.5 py-0.5 rounded-md border ${d.is_kyc_verified ? 'bg-[#E6F1ED] text-[#064234] border-[#B7D9CF]' : 'bg-[#ECEEE9] text-[#4A4F4B] border-[#E1E3DE]'}`;
+        }
+        if (cardPassId) cardPassId.textContent = d.pass_id || 'BELUM_TERBIT';
+        if (cardBio) cardBio.textContent = d.is_kyc_verified ? `${d.biometric_score}%` : '-';
+        if (cardLive) cardLive.textContent = d.is_kyc_verified ? `${d.liveness_score}%` : '-';
+        if (cardQrBox && d.is_kyc_verified && d.qr_data_uri) {
+          cardQrBox.innerHTML = `<img id="card-qr-img" src="${escapeHtml(d.qr_data_uri)}" alt="QR Code Verifikasi ${escapeHtml(d.approved_request_id)}" class="w-24 h-24 object-contain bg-white p-1 border border-[#E1E3DE] rounded" width="96" height="96" />`;
+        }
+
+        if (cardActionArea && d.is_kyc_verified && d.approved_request_id) {
+          const pubPath = d.public_verify_path || `/verify/${encodeURIComponent(d.approved_request_id)}`;
+          cardActionArea.innerHTML = `
+            <a id="btn-public-verify" href="${escapeHtml(pubPath)}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 min-h-[42px] px-4 rounded-md bg-white hover:bg-[#ECEEE9] border border-[#D1D5CE] text-[#111312] font-semibold text-xs inline-flex items-center justify-center space-x-2 transition">
+              <i data-lucide="external-link" class="w-4 h-4 text-[#0A5C48]" aria-hidden="true"></i>
+              <span>Lihat Bukti Verifikasi Publik (QR Code)</span>
+            </a>
+            <a id="btn-dashboard-pdf" href="/api/customer/certificate/${encodeURIComponent(d.approved_request_id)}" class="w-full py-2.5 min-h-[42px] px-4 rounded-md bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold text-xs inline-flex items-center justify-center space-x-2 transition">
+              <i data-lucide="file-down" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Unduh Sertifikat Audit e-KYC (PDF)</span>
+            </a>
+          `;
+        }
+
+        const histList = document.getElementById('customer-history-list');
+        if (histList) {
+          if (!d.history || d.history.length === 0) {
+            histList.innerHTML = `
+              <div class="p-8 text-center text-xs text-[#4A4F4B] space-y-1">
+                <p class="font-semibold text-[#111312]">Belum ada pengajuan verifikasi e-KYC.</p>
+                <p>Unggah foto e-KTP dan selesaikan uji wajah langsung di bawah untuk menerbitkan Verified KYC Pass.</p>
+              </div>
+            `;
+          } else {
+            histList.innerHTML = d.history.map((item) => {
+              const stUpper = String(item.status || '').toUpperCase();
+              const badgeCls = item.is_approved
+                ? 'bg-[#E6F1ED] text-[#064234] border-[#B7D9CF]'
+                : stUpper.includes('REVIEW')
+                  ? 'bg-[#FEF7E6] text-[#7A4B00] border-[#F3D89B]'
+                  : 'bg-[#FDF0F1] text-[#931D2D] border-[#F3C4C9]';
+              const pubHref = item.public_verify_path || `/verify/${encodeURIComponent(item.request_id)}`;
+              const actionHtml = item.is_approved
+                ? `<div class="flex items-center space-x-3">
+                     <a href="${escapeHtml(pubHref)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#111312] hover:underline">Bukti Publik</a>
+                     <a href="/api/customer/certificate/${encodeURIComponent(item.request_id)}" class="font-semibold text-[#0A5C48] hover:underline">Unduh PDF</a>
+                   </div>`
+                : (d.can_submit_kyc ? `<button type="button" onclick="scrollToVerificationForm()" class="px-2.5 py-1 bg-[#ECEEE9] hover:bg-[#E1E3DE] text-[#111312] font-semibold rounded transition">Ajukan Ulang</button>` : '');
+              return `
+                <div class="p-4 sm:px-5 space-y-2 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center space-x-2.5">
+                      <span class="font-mono font-bold text-[#111312] tabular-nums">${escapeHtml(item.request_id)}</span>
+                      <span class="text-xs text-[#5F645F]">${escapeHtml(item.timestamp)}</span>
+                    </div>
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded border ${badgeCls}">${escapeHtml(item.status)}</span>
+                  </div>
+                  <p class="text-[#4A4F4B] leading-relaxed">${escapeHtml(item.message)}</p>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#5F645F]">
+                    <span class="font-mono tabular-nums">Wajah: ${escapeHtml(item.biometric_score)}% | Liveness: ${escapeHtml(item.liveness_score)}%</span>
+                    ${actionHtml}
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+
+        const lockedBanner = document.getElementById('kyc-locked-banner');
+        const formWrapper = document.getElementById('ekyc-form-wrapper');
+        if (d.is_kyc_verified && lockedBanner && formWrapper) {
+          lockedBanner.classList.remove('hidden');
+          const retryWrap = document.getElementById('retry-verify-wrap');
+          if (retryWrap) retryWrap.classList.add('hidden');
+        }
+        if (window.lucide) lucide.createIcons();
+      } catch (err) {
+        console.warn('Gagal menyegarkan dashboard:', err);
       }
-    });
+    }
 
-    dropzoneKtp.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropzoneKtp.classList.add('border-blue-500', 'bg-blue-50/50');
-    });
+    if (dropzoneKtp && fileInputKtp) {
+      dropzoneKtp.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-change-ktp')) return;
+        fileInputKtp.click();
+      });
 
-    dropzoneKtp.addEventListener('dragleave', () => {
-      dropzoneKtp.classList.remove('border-blue-500', 'bg-blue-50/50');
-    });
-
-    dropzoneKtp.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzoneKtp.classList.remove('border-blue-500', 'bg-blue-50/50');
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        handleKtpSelect(e.dataTransfer.files[0]);
+      if (btnChangeKtp) {
+        btnChangeKtp.addEventListener('click', (e) => {
+          e.stopPropagation();
+          fileInputKtp.click();
+        });
       }
-    });
+
+      fileInputKtp.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleKtpSelect(e.target.files[0]);
+        }
+      });
+
+      dropzoneKtp.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzoneKtp.classList.add('border-[#0A5C48]', 'bg-[#E6F1ED]/40');
+      });
+
+      dropzoneKtp.addEventListener('dragleave', () => {
+        dropzoneKtp.classList.remove('border-[#0A5C48]', 'bg-[#E6F1ED]/40');
+      });
+
+      dropzoneKtp.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzoneKtp.classList.remove('border-[#0A5C48]', 'bg-[#E6F1ED]/40');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleKtpSelect(e.dataTransfer.files[0]);
+        }
+      });
+    }
 
     function handleKtpSelect(file) {
       if (!file.type.startsWith('image/')) {
-        alert('Mohon pilih file gambar KTP (JPG, PNG, WEBP).');
+        alert('Mohon pilih berkas gambar KTP (JPG, PNG, WEBP).');
         return;
       }
       selectedKtpFile = file;
 
       const reader = new FileReader();
       reader.onload = (event) => {
-        ktpPreview.src = event.target.result;
+        setImageSlot(ktpPreviewSlot, event.target.result, 'Pratinjau KTP', 'w-full h-auto max-h-56 object-contain mx-auto');
         ktpPrompt.classList.add('hidden');
         ktpPreviewContainer.classList.remove('hidden');
         checkSubmitReady();
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
       };
       reader.readAsDataURL(file);
     }
 
-    // =============================================================
-    // FITUR LIVENESS 3-TAHAP (WAJAH BIASA -> KEDIP -> BUKA MULUT)
-    // =============================================================
     let livenessInterval = null;
-    let livenessStep = 0; // 0: Standby, 1: Wajah Biasa, 2: Kedip, 3: Buka Mulut, 4: Selesai
+    let livenessStep = 0;
     let stepTimer = null;
+    let livenessSessionId = 0;
     let selfieNeutralBlob = null;
     let selfieBlinkBlob = null;
     let selfieMouthBlob = null;
 
-    function captureWebcamBlob(callback, quality = 0.9) {
+    function sleepMs(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function captureWebcamBlob(callback, quality = 0.92) {
       if (!webcamVideo || !webcamVideo.videoWidth) {
         if (callback) callback(null);
         return;
@@ -644,15 +1460,67 @@
       const c = document.createElement('canvas');
       c.width = webcamVideo.videoWidth;
       c.height = webcamVideo.videoHeight;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(webcamVideo, 0, 0);
+      c.getContext('2d').drawImage(webcamVideo, 0, 0);
       c.toBlob((blob) => {
         if (callback) callback(blob);
       }, 'image/jpeg', quality);
     }
 
+    function canvasToBlobPromise(canvas, quality) {
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
+      });
+    }
+
+    async function captureDualFrameBlobs() {
+      if (!webcamVideo || !webcamVideo.videoWidth || !webcamVideo.videoHeight) {
+        return null;
+      }
+      const vw = webcamVideo.videoWidth;
+      const vh = webcamVideo.videoHeight;
+
+      const fullCanvas = document.createElement('canvas');
+      fullCanvas.width = vw;
+      fullCanvas.height = vh;
+      fullCanvas.getContext('2d').drawImage(webcamVideo, 0, 0, vw, vh);
+
+      const probeWidth = Math.min(360, vw);
+      const probeHeight = Math.max(1, Math.round((vh / vw) * probeWidth));
+      const probeCanvas = document.createElement('canvas');
+      probeCanvas.width = probeWidth;
+      probeCanvas.height = probeHeight;
+      probeCanvas.getContext('2d').drawImage(fullCanvas, 0, 0, probeWidth, probeHeight);
+
+      const [fullBlob, probeBlob] = await Promise.all([
+        canvasToBlobPromise(fullCanvas, 0.92),
+        canvasToBlobPromise(probeCanvas, 0.72),
+      ]);
+      if (!fullBlob || !probeBlob) return null;
+      return { fullBlob, probeBlob };
+    }
+
+    async function probeLivenessFrame(probeBlob, stage, baseline) {
+      const fd = new FormData();
+      fd.append('file', probeBlob, `${stage}.jpg`);
+      fd.append('stage', stage);
+      if (baseline) {
+        if (baseline.ear !== undefined) fd.append('neutral_ear', String(baseline.ear));
+        if (baseline.mar !== undefined) fd.append('neutral_mar', String(baseline.mar));
+        if (baseline.eye_blink_max !== undefined) fd.append('neutral_blink', String(baseline.eye_blink_max));
+        if (baseline.jaw_open !== undefined) fd.append('neutral_jaw', String(baseline.jaw_open));
+        if (baseline.mouth_smile_avg !== undefined) fd.append('neutral_smile', String(baseline.mouth_smile_avg));
+      }
+
+      const resp = await fetch('/api/liveness/probe', { method: 'POST', body: fd });
+      if (resp.status === 401) {
+        window.location.href = '/login';
+        return null;
+      }
+      if (!resp.ok) return null;
+      return await resp.json();
+    }
+
     function updateLivenessUI(step, title, instruction, iconText, iconColorClass) {
-      const banner = document.getElementById('liveness-banner');
       const iconBox = document.getElementById('liveness-icon-box');
       const stepTitle = document.getElementById('liveness-step-title');
       const stepInstruction = document.getElementById('liveness-instruction');
@@ -662,389 +1530,234 @@
       const dot3 = document.getElementById('step-dot-3');
 
       if (iconBox) {
-        iconBox.innerHTML = iconText;
-        iconBox.className = `w-7 h-7 rounded-lg ${iconColorClass} flex items-center justify-center text-xs font-bold`;
+        iconBox.textContent = iconText;
+        iconBox.className = `w-7 h-7 rounded ${iconColorClass} flex items-center justify-center text-xs font-bold font-mono`;
       }
       if (stepTitle) stepTitle.textContent = title;
       if (stepInstruction) stepInstruction.textContent = instruction;
 
-      // Update Dots
-      if (step === 1) {
-        dot1.className = 'w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse';
-        dot2.className = 'w-2.5 h-2.5 rounded-full bg-slate-700';
-        dot3.className = 'w-2.5 h-2.5 rounded-full bg-slate-700';
-        if (oval) oval.style.borderColor = 'rgba(59, 130, 246, 0.9)';
+      if (step === 0) {
+        dot1.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+        dot2.className = 'w-2.5 h-2.5 rounded-full bg-white/25';
+        dot3.className = 'w-2.5 h-2.5 rounded-full bg-white/25';
+        if (oval) oval.style.borderColor = 'rgba(225, 29, 72, 0.9)';
+      } else if (step === 1) {
+        dot1.className = 'w-2.5 h-2.5 rounded-full bg-[#5EEAD4]';
+        dot2.className = 'w-2.5 h-2.5 rounded-full bg-white/25';
+        dot3.className = 'w-2.5 h-2.5 rounded-full bg-white/25';
+        if (oval) oval.style.borderColor = 'rgba(94, 234, 212, 0.95)';
       } else if (step === 2) {
-        dot1.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-        dot2.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
-        dot3.className = 'w-2.5 h-2.5 rounded-full bg-slate-700';
-        if (oval) oval.style.borderColor = 'rgba(245, 158, 11, 0.9)';
-      } else if (step === 3) {
-        dot1.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-        dot2.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-        dot3.className = 'w-2.5 h-2.5 rounded-full bg-purple-400 animate-pulse';
-        if (oval) oval.style.borderColor = 'rgba(168, 85, 247, 0.9)';
-      } else if (step === 4) {
-        dot1.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-        dot2.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-        dot3.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-        if (oval) oval.style.borderColor = 'rgba(16, 185, 129, 1)';
+        dot1.className = 'w-2.5 h-2.5 rounded-full bg-[#5EEAD4]';
+        dot2.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        dot3.className = 'w-2.5 h-2.5 rounded-full bg-white/25';
+        if (oval) oval.style.borderColor = 'rgba(251, 191, 36, 0.95)';
+      } else if (step >= 3) {
+        dot1.className = 'w-2.5 h-2.5 rounded-full bg-[#5EEAD4]';
+        dot2.className = 'w-2.5 h-2.5 rounded-full bg-[#5EEAD4]';
+        dot3.className = 'w-2.5 h-2.5 rounded-full bg-[#5EEAD4]';
+        if (oval) oval.style.borderColor = 'rgba(94, 234, 212, 1)';
       }
     }
 
-    function beginLivenessChallenge() {
+    function handleLivenessTimeout(stageTitle, instructionMsg, hintMsg) {
+      livenessSessionId++;
+      livenessStep = 0;
+      selfieNeutralBlob = null;
+      selfieBlinkBlob = null;
+      selfieMouthBlob = null;
+      checkSubmitReady();
+
+      updateLivenessUI(
+        0,
+        stageTitle,
+        instructionMsg,
+        '!',
+        'bg-[#B91C1C] text-white'
+      );
+      const hint = document.getElementById('bottom-camera-hint');
+      if (hint) hint.textContent = hintMsg;
+      if (btnSnapPhoto) btnSnapPhoto.classList.add('hidden');
+      if (btnStartLiveness) {
+        btnStartLiveness.classList.remove('hidden');
+        const span = btnStartLiveness.querySelector('span');
+        if (span) span.textContent = 'Coba Uji Wajah Lagi';
+      }
+    }
+
+    async function beginLivenessChallenge() {
       if (!webcamVideo || !webcamVideo.videoWidth) {
         alert('Kamera belum siap. Harap tunggu sebentar...');
         return;
       }
 
-      // Reset state foto tiap tahap
+      const sessionId = ++livenessSessionId;
+      if (livenessInterval) clearInterval(livenessInterval);
+      if (stepTimer) clearTimeout(stepTimer);
+
       selfieNeutralBlob = null;
       selfieBlinkBlob = null;
       selfieMouthBlob = null;
+      checkSubmitReady();
 
-      // Sembunyikan tombol mulai, tampilkan tombol manual
-      document.getElementById('btn-start-liveness').classList.add('hidden');
-      document.getElementById('btn-snap-photo').classList.remove('hidden');
+      if (btnStartLiveness) btnStartLiveness.classList.add('hidden');
+      if (btnSnapPhoto) btnSnapPhoto.classList.remove('hidden');
 
-      // TAHAP 1: POSISI WAJAH BIASA (NETRAL)
+      const hint = document.getElementById('bottom-camera-hint');
+
       livenessStep = 1;
       updateLivenessUI(
         1,
-        'TAHAP 1 / 3: POSISI WAJAH NETRAL',
-        'Posisikan wajah lurus di dalam oval (Tahan santai 1.2 detik)',
+        'Tahap 1 / 3: Posisi Wajah Netral',
+        'Posisikan wajah lurus di dalam oval',
         '1',
-        'bg-blue-600/30 border border-blue-500/50 text-blue-400'
+        'bg-[#0A5C48] text-white'
       );
-      const hint = document.getElementById('bottom-camera-hint');
-      if (hint) hint.textContent = 'Tahap 1: Tahan posisi wajah tegak dan rileks di dalam oval...';
+      if (hint) hint.textContent = 'Tahap 1: Memeriksa posisi wajah...';
 
-      // Beri jeda 1.2 detik untuk auto-fokus kamera, lalu abadikan Foto Netral (Foto 1)
-      if (stepTimer) clearTimeout(stepTimer);
-      stepTimer = setTimeout(() => {
-        captureWebcamBlob((blob) => {
-          selfieNeutralBlob = blob;
-          if (hint) hint.textContent = 'Foto netral tersimpan ✓ Bersiap uji kedipan...';
-          setTimeout(startBlinkChallenge, 300);
-        });
-      }, 1200);
-    }
+      await sleepMs(600);
+      if (sessionId !== livenessSessionId) return;
 
-    function startBlinkChallenge() {
+      let baseline = null;
+      const neutralStart = Date.now();
+      while (sessionId === livenessSessionId && Date.now() - neutralStart < 10000) {
+        const frame = await captureDualFrameBlobs();
+        if (sessionId !== livenessSessionId) return;
+        if (frame) {
+          try {
+            const probe = await probeLivenessFrame(frame.probeBlob, 'neutral', null);
+            if (sessionId !== livenessSessionId) return;
+            if (probe && probe.face_detected) {
+              selfieNeutralBlob = frame.fullBlob;
+              baseline = probe.metrics;
+              break;
+            }
+          } catch (err) {
+            console.warn('Probe neutral error:', err);
+          }
+        }
+        if (hint) hint.textContent = 'Arahkan wajah ke tengah oval dengan pencahayaan cukup...';
+        await sleepMs(140);
+      }
+
+      if (sessionId !== livenessSessionId) return;
+      if (!selfieNeutralBlob || !baseline) {
+        handleLivenessTimeout(
+          'Wajah Belum Terdeteksi',
+          'Pastikan wajah terlihat jelas di dalam oval dan cukup cahaya',
+          'Wajah tidak terdeteksi. Posisikan ulang wajah Anda.'
+        );
+        return;
+      }
+
+      if (hint) hint.textContent = 'Wajah netral terekam. Bersiap uji kedipan mata...';
+      await sleepMs(250);
+      if (sessionId !== livenessSessionId) return;
+
       livenessStep = 2;
       updateLivenessUI(
         2,
-        'TAHAP 2 / 3: UJI KEDIPAN MATA',
-        'Silakan kedipkan atau pejamkan mata sejenak',
-        '👁️',
-        'bg-amber-600/30 border border-amber-500/50 text-amber-400'
+        'Tahap 2 / 3: Uji Kedipan Mata',
+        'Pejamkan mata 1 detik lalu buka kembali',
+        '2',
+        'bg-[#B45309] text-white'
       );
-      const hint = document.getElementById('bottom-camera-hint');
-      if (hint) hint.textContent = 'Menunggu kedipan mata Anda... (Kedipkan mata 👁️)';
 
-      if (livenessInterval) clearInterval(livenessInterval);
-
-      const mCanvas = document.createElement('canvas');
-      mCanvas.width = 64;
-      mCanvas.height = 36;
-      const mctx = mCanvas.getContext('2d', { willReadFrequently: true });
-
-      let blinkTicks = 0;
-      let basePixels = null;
-      let baseVariance = null;
-      let baseDarkCount = null;
-      let closedEyeCaptured = false;
-      let closedTimestamp = 0;
-      let peakClosureScore = 0;
-
-      // Jalankan pada interval 40ms (25 FPS) agar kedipan kilat manusia (150-250ms) tertangkap presisi tanpa jeda
-      livenessInterval = setInterval(() => {
-        if (livenessStep !== 2 || !webcamVideo.videoWidth) return;
-
-        const vw = webcamVideo.videoWidth;
-        const vh = webcamVideo.videoHeight;
-
-        // Zona Mata: tengah atas wajah sesuai oval panduan (x: 26-74%, y: 28-48%)
-        mctx.drawImage(webcamVideo, vw * 0.26, vh * 0.28, vw * 0.48, vh * 0.20, 0, 0, 64, 36);
-        const imgData = mctx.getImageData(0, 0, 64, 36).data;
-
-        const n = 64 * 36;
-        const currPixels = new Float32Array(n);
-        let sum = 0, sumSq = 0;
-        let darkPixels = 0;
-
-        for (let i = 0, p = 0; i < imgData.length; i += 4, p++) {
-          const lum = imgData[i] * 0.299 + imgData[i + 1] * 0.587 + imgData[i + 2] * 0.114;
-          currPixels[p] = lum;
-          sum += lum;
-          sumSq += lum * lum;
-        }
-
-        const mean = sum / n;
-        const variance = Math.sqrt(Math.max(0, (sumSq / n) - (mean * mean)));
-        const darkThreshold = mean * 0.72; // Ambang batas pupil gelap
-
-        for (let p = 0; p < n; p++) {
-          if (currPixels[p] < darkThreshold) darkPixels++;
-        }
-
-        blinkTicks++;
-
-        // Kalibrasi awal (5 tick pertama ~ 200ms) saat mata terbuka normal
-        if (!basePixels) {
-          basePixels = new Float32Array(currPixels);
-          baseVariance = variance;
-          baseDarkCount = darkPixels;
-          return;
-        }
-
-        if (blinkTicks < 5) {
-          for (let p = 0; p < n; p++) {
-            basePixels[p] = basePixels[p] * 0.7 + currPixels[p] * 0.3;
-          }
-          baseVariance = baseVariance * 0.7 + variance * 0.3;
-          baseDarkCount = baseDarkCount * 0.7 + darkPixels * 0.3;
-          return;
-        }
-
-        // 1. Perbedaan piksel frame aktif terhadap posisi mata terbuka (Frame Difference)
-        const diffs = new Float32Array(n);
-        for (let p = 0; p < n; p++) {
-          diffs[p] = Math.abs(currPixels[p] - basePixels[p]);
-        }
-
-        // Ambil rata-rata 25% piksel dengan perbedaan terbesar (fokus pada zona pupil & kelopak)
-        diffs.sort();
-        let topDiffSum = 0;
-        const topCount = Math.floor(n * 0.25);
-        for (let k = n - topCount; k < n; k++) {
-          topDiffSum += diffs[k];
-        }
-        const topDiffMean = topDiffSum / topCount;
-
-        // 2. Metrik Penurunan Varians (Kelopak mata menutup kontras tinggi pupil/sclera)
-        const varianceDrop = (baseVariance - variance);
-
-        // 3. Metrik Penurunan Pupil Gelap (Kelopak mata menutup bola mata hitam)
-        const darkDropRatio = (baseDarkCount - darkPixels) / Math.max(1, baseDarkCount);
-
-        // Ambang batas adaptif (sensitif pada laptop & HP)
-        const diffThreshold = (blinkTicks > 50) ? 3.8 : 5.2;
-        const varDropThreshold = (blinkTicks > 50) ? 1.2 : 1.7;
-
-        // Deteksi Penutupan Kelopak Mata (Closure Score)
-        const isClosed = (topDiffMean >= diffThreshold && (varianceDrop >= varDropThreshold || darkDropRatio >= 0.15)) ||
-                         (topDiffMean >= (diffThreshold + 2.6)) ||
-                         (varianceDrop >= 2.8 && darkDropRatio >= 0.20);
-
-        const now = Date.now();
-
-        // SAAT MATA TERPEJAM / TERTUTUP (KEDIP):
-        if (isClosed) {
-          const currentScore = topDiffMean + Math.max(0, varianceDrop);
-          
-          if (!closedEyeCaptured || currentScore > peakClosureScore) {
-            peakClosureScore = currentScore;
-            closedEyeCaptured = true;
-            closedTimestamp = now;
-
-            // AMBIL TANGKAPAN WEBCAM SECARA SINKRON TEPAT SAAT MATA SEDANG TERTUTUP!
-            const snapCanvas = document.createElement('canvas');
-            snapCanvas.width = vw;
-            snapCanvas.height = vh;
-            snapCanvas.getContext('2d').drawImage(webcamVideo, 0, 0);
-            snapCanvas.toBlob((blob) => {
-              if (blob) selfieBlinkBlob = blob;
-            }, 'image/jpeg', 0.95);
-
-            if (hint) hint.textContent = 'Mata terpejam terdeteksi ✓ (Buka mata kembali...)';
-          }
-        } else if (closedEyeCaptured) {
-          // MATA SUDAH DIBUKA KEMBALI SETELAH KEDIPAN (ATAU SUDAH DITAHAN TERPEJAM)
-          const duration = now - closedTimestamp;
-          if (duration >= 50) {
-            // SIKLUS KEDIPAN LENGKAP SELESAI!
-            clearInterval(livenessInterval);
-            if (hint) hint.textContent = 'Kedipan Terkonfirmasi ✓ Bersiap uji buka mulut...';
-            setTimeout(startMouthChallenge, 350);
-            return;
-          }
-        } else {
-          // Perbarui perlahan baseline jika mata tetap terbuka tenang
-          if (topDiffMean < 2.5) {
-            for (let p = 0; p < n; p += 4) {
-              basePixels[p] = basePixels[p] * 0.96 + currPixels[p] * 0.04;
-            }
-            baseVariance = baseVariance * 0.96 + variance * 0.04;
-            baseDarkCount = baseDarkCount * 0.96 + darkPixels * 0.04;
-          }
-        }
-
-        // Bantuan petunjuk interaktif jika pengguna belum berkedip
-        if (blinkTicks === 45) {
-          if (hint) hint.textContent = 'Silakan pejamkan mata sejenak lalu buka kembali 👁️';
-        }
-        if (blinkTicks === 90) {
-          if (hint) hint.textContent = 'Kedipkan mata Anda ke arah kamera';
-        }
-
-        // Timeout keamanan: JANGAN loloskan otomatis bila tidak berkedip
-        if (blinkTicks >= 160) {
-          clearInterval(livenessInterval);
-          livenessStep = 0;
-          selfieNeutralBlob = null;
-          selfieBlinkBlob = null;
-          selfieMouthBlob = null;
-          updateLivenessUI(
-            0,
-            'UJI KEDIP GAGAL / TIMEOUT',
-            'Kedipan mata tidak terdeteksi — silakan klik Mulai Uji Wajah dan berkedip jelas',
-            '⚠️',
-            'bg-rose-600/30 border border-rose-500/50 text-rose-300'
+      const blinkDeadlineMs = 20000;
+      const blinkStart = Date.now();
+      while (sessionId === livenessSessionId) {
+        const elapsed = Date.now() - blinkStart;
+        if (elapsed >= blinkDeadlineMs) {
+          handleLivenessTimeout(
+            'Uji Kedip Timeout',
+            'Kedipan belum terdeteksi. Klik mulai lalu pejamkan mata 1 detik',
+            'Timeout uji kedip: pejamkan kedua mata sedikit lebih lama lalu buka.'
           );
-          if (hint) hint.textContent = 'Timeout uji kedip: kedipan mata belum terdeteksi.';
-          btnStartLiveness.classList.remove('hidden');
+          return;
         }
-      }, 40);
-    }
 
-    function startMouthChallenge() {
+        const remSec = Math.max(1, Math.ceil((blinkDeadlineMs - elapsed) / 1000));
+        const frame = await captureDualFrameBlobs();
+        if (sessionId !== livenessSessionId) return;
+        if (frame) {
+          try {
+            const probe = await probeLivenessFrame(frame.probeBlob, 'blink', baseline);
+            if (sessionId !== livenessSessionId) return;
+            if (probe && probe.blink_detected) {
+              selfieBlinkBlob = frame.fullBlob;
+              if (hint) hint.textContent = 'Kedipan terkonfirmasi. Bersiap tahap terakhir...';
+              break;
+            } else if (probe && !probe.face_detected) {
+              if (hint) hint.textContent = `Wajah keluar dari oval. Kembali ke tengah (${remSec}d)`;
+            } else if (hint) {
+              hint.textContent = `Menunggu kedipan mata (${remSec}d)... Pejamkan mata 1 detik`;
+            }
+          } catch (err) {
+            console.warn('Probe blink error:', err);
+          }
+        }
+        await sleepMs(35);
+      }
+
+      if (sessionId !== livenessSessionId || !selfieBlinkBlob) return;
+      await sleepMs(450);
+      if (sessionId !== livenessSessionId) return;
+
       livenessStep = 3;
       updateLivenessUI(
         3,
-        'TAHAP 3 / 3: UJI BUKA MULUT / SENYUM',
-        'Silakan buka mulut Anda (mangap) atau senyum',
-        '👄',
-        'bg-purple-600/30 border border-purple-500/50 text-purple-400'
+        'Tahap 3 / 3: Uji Buka Mulut',
+        'Buka mulut atau tersenyum lebar menghadap kamera',
+        '3',
+        'bg-[#0A5C48] text-white'
       );
-      const hint = document.getElementById('bottom-camera-hint');
-      if (hint) hint.textContent = 'Menunggu Anda membuka mulut / mangap... (Buka Mulut 👄)';
 
-      if (livenessInterval) clearInterval(livenessInterval);
-
-      const mCanvas = document.createElement('canvas');
-      mCanvas.width = 64;
-      mCanvas.height = 48;
-      const mctx = mCanvas.getContext('2d', { willReadFrequently: true });
-      
-      let mouthTicks = 0;
-      let baseDarkRatio = null;
-      let baseTeethRatio = null;
-      let openFramesCount = 0;
-
-      livenessInterval = setInterval(() => {
-        if (livenessStep !== 3 || !webcamVideo.videoWidth) return;
-
-        const vw = webcamVideo.videoWidth;
-        const vh = webcamVideo.videoHeight;
-        // Area mulut (62-84% tinggi, 35-65% lebar wajah)
-        mctx.drawImage(webcamVideo, vw * 0.35, vh * 0.62, vw * 0.30, vh * 0.22, 0, 0, 64, 48);
-        const imgData = mctx.getImageData(0, 0, 64, 48).data;
-
-        // 1. Ambil kecerahan kulit bibir atas (y=4..12) & dagu (y=36..44) sebagai baseline pencahayaan
-        let skinLumSum = 0;
-        let skinCount = 0;
-        for (let y = 4; y <= 12; y++) {
-          for (let x = 16; x <= 48; x++) {
-            const idx = (y * 64 + x) * 4;
-            skinLumSum += imgData[idx] * 0.299 + imgData[idx + 1] * 0.587 + imgData[idx + 2] * 0.114;
-            skinCount++;
-          }
-        }
-        for (let y = 36; y <= 44; y++) {
-          for (let x = 16; x <= 48; x++) {
-            const idx = (y * 64 + x) * 4;
-            skinLumSum += imgData[idx] * 0.299 + imgData[idx + 1] * 0.587 + imgData[idx + 2] * 0.114;
-            skinCount++;
-          }
-        }
-        const skinLum = skinCount > 0 ? (skinLumSum / skinCount) : 120;
-
-        // 2. Analisis rongga mulut tengah (y=16..32, x=16..48)
-        let darkCavityCount = 0;
-        let brightTeethCount = 0;
-        let centerTotal = 0;
-        const darkThreshold = Math.max(35, skinLum * 0.62); // Rongga gelap di dalam mulut
-        const teethThreshold = Math.min(225, Math.max(155, skinLum * 1.30)); // Gigi putih/terang
-
-        for (let y = 16; y <= 32; y++) {
-          for (let x = 16; x <= 48; x++) {
-            const idx = (y * 64 + x) * 4;
-            const lum = imgData[idx] * 0.299 + imgData[idx + 1] * 0.587 + imgData[idx + 2] * 0.114;
-            if (lum < darkThreshold) {
-              darkCavityCount++;
-            } else if (lum > teethThreshold) {
-              brightTeethCount++;
-            }
-            centerTotal++;
-          }
-        }
-
-        const darkRatio = darkCavityCount / centerTotal;
-        const teethRatio = brightTeethCount / centerTotal;
-
-        mouthTicks++;
-
-        // Kalibrasi awal saat mulut masih tertutup normal (4 frame awal)
-        if (baseDarkRatio === null || baseTeethRatio === null) {
-          baseDarkRatio = darkRatio;
-          baseTeethRatio = teethRatio;
-          return;
-        }
-        if (mouthTicks < 5) {
-          baseDarkRatio = (baseDarkRatio * 0.6) + (darkRatio * 0.4);
-          baseTeethRatio = (baseTeethRatio * 0.6) + (teethRatio * 0.4);
+      const mouthDeadlineMs = 20000;
+      const mouthStart = Date.now();
+      while (sessionId === livenessSessionId) {
+        const elapsed = Date.now() - mouthStart;
+        if (elapsed >= mouthDeadlineMs) {
+          handleLivenessTimeout(
+            'Uji Mulut Timeout',
+            'Gerakan mulut belum terdeteksi. Buka mulut lebih jelas atau tersenyum lebar',
+            'Timeout tahap 3: buka mulut atau tersenyum lebar ke arah kamera.'
+          );
           return;
         }
 
-        // Lonjakan pembukaan mulut / senyum dari posisi awal tertutup
-        const deltaDark = darkRatio - baseDarkRatio;
-        const deltaTeeth = teethRatio - baseTeethRatio;
-
-        // DETEKSI NYATA:
-        const isMouthOpen = (deltaDark >= 0.08 && darkRatio >= 0.11) || (darkRatio >= 0.18);
-        const isSmiling = (deltaTeeth >= 0.08 && teethRatio >= 0.11) || (teethRatio >= 0.18);
-
-        if (isMouthOpen || isSmiling) {
-          openFramesCount++;
-          if (hint) {
-            hint.textContent = isMouthOpen ? 'Mulut Terbuka Terdeteksi! Tahan... ✓' : 'Senyum Terdeteksi! Tahan... ✓';
-          }
-          // Bertahan minimal 2 frame untuk konfirmasi nyata
-          if (openFramesCount >= 2) {
-            clearInterval(livenessInterval);
-            // Jepret Foto 3 (Uji Buka Mulut / Mangap)
-            captureWebcamBlob((blob) => {
-              selfieMouthBlob = blob;
+        const remSec = Math.max(1, Math.ceil((mouthDeadlineMs - elapsed) / 1000));
+        const frame = await captureDualFrameBlobs();
+        if (sessionId !== livenessSessionId) return;
+        if (frame) {
+          try {
+            const probe = await probeLivenessFrame(frame.probeBlob, 'mouth', baseline);
+            if (sessionId !== livenessSessionId) return;
+            if (probe && probe.mouth_detected) {
+              selfieMouthBlob = frame.fullBlob;
               finishLivenessSuccess();
-            });
-            return;
-          }
-        } else {
-          openFramesCount = 0;
-          if (hint && mouthTicks > 5) {
-            hint.textContent = 'Menunggu buka mulut... (Silakan mangap / senyum)';
+              return;
+            } else if (probe && !probe.face_detected) {
+              if (hint) hint.textContent = `Wajah tidak terlihat jelas. Arahkan ke tengah oval (${remSec}d)`;
+            } else if (hint) {
+              hint.textContent = `Menunggu buka mulut / senyum (${remSec}d)...`;
+            }
+          } catch (err) {
+            console.warn('Probe mouth error:', err);
           }
         }
-
-        // Pengingat jika setelah 8 detik belum ada gerakan
-        if (mouthTicks === 80) {
-          if (hint) hint.textContent = 'Belum terdeteksi. Silakan buka mulut sedikit lebih lebar (mangap)';
-        }
-      }, 100);
+        await sleepMs(45);
+      }
     }
 
     function finishLivenessSuccess() {
       livenessStep = 4;
       updateLivenessUI(
         4,
-        'LIVENESS TERVERIFIKASI!',
-        'Manusia Asli 3D Terkonfirmasi 100%',
-        '✓',
-        'bg-emerald-600/30 border border-emerald-500/50 text-emerald-400'
+        'Liveness Terverifikasi',
+        'Uji 3 tahap wajah asli selesai',
+        'OK',
+        'bg-[#0A5C48] text-white'
       );
 
-      // Efek Flash Kamera
       const flash = document.getElementById('capture-flash');
       if (flash) {
         flash.classList.remove('hidden');
@@ -1053,7 +1766,6 @@
         }, 200);
       }
 
-      // Gunakan FOTO 1 (Wajah Netral sebelum mangap) sebagai foto selfie utama!
       setTimeout(() => {
         const primary = selfieNeutralBlob || selfieBlinkBlob || selfieMouthBlob;
         if (primary) {
@@ -1061,24 +1773,28 @@
         } else {
           captureSelfiePhoto();
         }
-      }, 300);
+      }, 250);
     }
 
     function applySelfiePreview(blob) {
       selectedSelfieBlob = blob;
-      selfieSnapPreview.src = URL.createObjectURL(blob);
+      latestSelfiePreviewUrl = URL.createObjectURL(blob);
+      setImageSlot(selfieSnapPreviewSlot, latestSelfiePreviewUrl, 'Hasil Foto Selfie', 'w-full h-full object-cover scale-x-[-1]');
 
       videoWrapper.classList.add('hidden');
       selfieSnapPreviewWrap.classList.remove('hidden');
-      document.getElementById('btn-start-liveness').classList.add('hidden');
-      btnSnapPhoto.classList.add('hidden');
-      btnRetakePhoto.classList.remove('hidden');
+      if (btnStartLiveness) btnStartLiveness.classList.add('hidden');
+      if (btnSnapPhoto) btnSnapPhoto.classList.add('hidden');
+      if (btnRetakePhoto) btnRetakePhoto.classList.remove('hidden');
       checkSubmitReady();
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     async function startWebcamStream() {
+      if (!webcamVideo) return;
       try {
+        livenessSessionId++;
+        livenessStep = 0;
         if (webcamStream) {
           webcamStream.getTracks().forEach(t => t.stop());
         }
@@ -1086,42 +1802,46 @@
         if (stepTimer) clearTimeout(stepTimer);
 
         webcamStream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" }
+          video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
         });
         webcamVideo.srcObject = webcamStream;
         videoWrapper.classList.remove('hidden');
         selfieSnapPreviewWrap.classList.add('hidden');
 
-        document.getElementById('btn-start-liveness').classList.remove('hidden');
-        btnSnapPhoto.classList.add('hidden');
-        btnRetakePhoto.classList.add('hidden');
+        if (btnStartLiveness) {
+          btnStartLiveness.classList.remove('hidden');
+          const span = btnStartLiveness.querySelector('span');
+          if (span) span.textContent = 'Mulai Uji Wajah (Liveness)';
+        }
+        if (btnSnapPhoto) btnSnapPhoto.classList.add('hidden');
+        if (btnRetakePhoto) btnRetakePhoto.classList.add('hidden');
         selectedSelfieBlob = null;
         selfieNeutralBlob = null;
         selfieBlinkBlob = null;
         selfieMouthBlob = null;
+        latestSelfiePreviewUrl = '';
+        if (selfieSnapPreviewSlot) selfieSnapPreviewSlot.innerHTML = '';
         checkSubmitReady();
 
-        // Tampilkan petunjuk awal siap uji
+        const hint = document.getElementById('bottom-camera-hint');
+        if (hint) hint.textContent = 'Posisikan wajah Anda di dalam oval panduan';
+
         updateLivenessUI(
           1,
-          'SIAP UJI LIVENESS (3 TAHAP)',
-          'Klik tombol biru di bawah untuk mulai verifikasi wajah',
-          '▶',
-          'bg-blue-600/30 border border-blue-500/50 text-blue-400'
+          'Siap Uji Liveness (3 Tahap)',
+          'Klik tombol Mulai Uji Wajah di bawah kamera',
+          '1',
+          'bg-[#0A5C48] text-white'
         );
       } catch (err) {
         console.warn('Webcam tidak dapat diakses:', err);
-        alert('Izin kamera ditolak. Harap izinkan akses webcam pada browser untuk verifikasi wajah.');
       }
     }
 
     function captureSelfiePhoto() {
-      if (!webcamVideo.videoWidth) return;
-
+      if (!webcamVideo || !webcamVideo.videoWidth) return;
       if (livenessInterval) clearInterval(livenessInterval);
       if (stepTimer) clearTimeout(stepTimer);
-
-      // Mode tangkapan manual tidak boleh memalsukan frame kedip / buka mulut
       captureWebcamBlob((blob) => {
         selfieNeutralBlob = blob;
         selfieBlinkBlob = null;
@@ -1131,31 +1851,34 @@
     }
 
     function checkSubmitReady() {
-      // Wajib menyelesaikan tantangan 3-tahap penuh (Netral + Kedip + Buka Mulut)
-      const isReady = Boolean(selectedKtpFile && selfieNeutralBlob && selfieBlinkBlob && selfieMouthBlob);
+      if (!btnSubmit) return;
+      const isReady = Boolean(selectedKtpFile && selfieNeutralBlob && selfieBlinkBlob && selfieMouthBlob && !isKycVerifiedLocked);
       btnSubmit.disabled = !isReady;
     }
 
-    // Auto-start webcam on load
-    startWebcamStream();
+    if (!isKycVerifiedLocked && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      startWebcamStream();
+    }
 
     function resetToUpload() {
+      if (isKycVerifiedLocked) return;
       selectedKtpFile = null;
       selectedSelfieBlob = null;
       selfieNeutralBlob = null;
       selfieBlinkBlob = null;
       selfieMouthBlob = null;
-      fileInputKtp.value = '';
-      ktpPreview.src = '';
-      ktpPreviewContainer.classList.add('hidden');
-      ktpPrompt.classList.remove('hidden');
-      btnSubmit.disabled = true;
+      latestSelfiePreviewUrl = '';
+      if (fileInputKtp) fileInputKtp.value = '';
+      if (ktpPreviewSlot) ktpPreviewSlot.innerHTML = '';
+      if (ktpPreviewContainer) ktpPreviewContainer.classList.add('hidden');
+      if (ktpPrompt) ktpPrompt.classList.remove('hidden');
+      if (btnSubmit) btnSubmit.disabled = true;
 
-      selfieSnapPreview.src = '';
-      selfieSnapPreviewWrap.classList.add('hidden');
-      videoWrapper.classList.remove('hidden');
-      btnSnapPhoto.classList.add('hidden');
-      btnRetakePhoto.classList.add('hidden');
+      if (selfieSnapPreviewSlot) selfieSnapPreviewSlot.innerHTML = '';
+      if (selfieSnapPreviewWrap) selfieSnapPreviewWrap.classList.add('hidden');
+      if (videoWrapper) videoWrapper.classList.remove('hidden');
+      if (btnSnapPhoto) btnSnapPhoto.classList.add('hidden');
+      if (btnRetakePhoto) btnRetakePhoto.classList.add('hidden');
 
       successContainer.classList.add('hidden');
       errorContainer.classList.add('hidden');
@@ -1165,166 +1888,263 @@
       formContainer.classList.remove('hidden');
 
       startWebcamStream();
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
-    // Submit Handler
-    btnSubmit.addEventListener('click', async () => {
-      if (!selectedKtpFile) return;
+    if (btnSubmit) {
+      btnSubmit.addEventListener('click', async () => {
+        if (!selectedKtpFile || isKycVerifiedLocked) return;
 
-      // Stop webcam stream saat memproses
-      if (webcamStream) {
-        webcamStream.getTracks().forEach(t => t.stop());
-      }
-
-      formContainer.classList.add('hidden');
-      loadingContainer.classList.remove('hidden');
-      lucide.createIcons();
-
-      const formData = new FormData();
-      formData.append('file', selectedKtpFile);
-
-      // Foto utama (Netral) untuk perbandingan biometrik FaceNet & Pasfoto KTP
-      const primarySelfie = selfieNeutralBlob || selectedSelfieBlob;
-      if (primarySelfie) {
-        formData.append('selfie', primarySelfie, 'selfie_neutral.jpg');
-      }
-
-      // Foto uji kedip (Tahap 2)
-      if (selfieBlinkBlob) {
-        formData.append('selfie_blink', selfieBlinkBlob, 'selfie_blink.jpg');
-      }
-
-      // Foto uji buka mulut/senyum (Tahap 3)
-      if (selfieMouthBlob) {
-        formData.append('selfie_mouth', selfieMouthBlob, 'selfie_mouth.jpg');
-      }
-
-      try {
-        const response = await fetch('/api/verify', {
-          method: 'POST',
-          body: formData
-        });
-
-        const result = await response.json();
-        loadingContainer.classList.add('hidden');
-
-        const isSuccess = result.success === true && result.data && result.data.status === 'SUCCESS';
-        const antiFraud = (result.data && result.data.validasi_anti_fraud) || {};
-        const isOverallValid = antiFraud.is_overall_valid === true;
-        const biometrik = (result.data && result.data.biometrik_wajah) || {};
-
-        if (isSuccess && isOverallValid) {
-          // HASIL SUKSES 2-FAKTOR
-          const info = result.data.data_ekstraksi || {};
-          resNama.textContent = info.nama || 'TERVERIFIKASI';
-          resNik.textContent = info.nik_masked || (info.nik ? `${info.nik.substring(0, 6)}******${info.nik.substring(12)}` : 'TERVERIFIKASI');
-          resDob.textContent = info.tanggal_lahir || '-';
-          resAlamat.textContent = info.alamat || info.kabupaten_kota || '-';
-
-          // Rincian Wilayah Resmi Dukcapil (Fitur 3)
-          const resDukcapilRegion = document.getElementById('res-dukcapil-region');
-          const resRegionBadge = document.getElementById('res-region-badge');
-          resDukcapilRegion.textContent = antiFraud.wilayah_dukcapil || '-';
-          if (antiFraud.is_region_consistent) {
-            resRegionBadge.textContent = 'Sinkron Kemendagri';
-            resRegionBadge.className = 'text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full';
-          } else {
-            resRegionBadge.textContent = 'Wilayah NIK Valid';
-            resRegionBadge.className = 'text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full';
-          }
-
-          // Tampilkan Foto Biometrik Bersandingan
-          if (biometrik.ktp_face_thumb) {
-            resKtpFace.src = biometrik.ktp_face_thumb;
-          }
-          if (biometrik.selfie_face_thumb) {
-            resSelfieFace.src = biometrik.selfie_face_thumb;
-          } else if (selfieSnapPreview.src) {
-            resSelfieFace.src = selfieSnapPreview.src;
-          }
-
-          // Tampilkan 3 Tahap Bukti Liveness di Card Khusus
-          const thumbNeutral = document.getElementById('res-thumb-neutral');
-          const thumbBlink = document.getElementById('res-thumb-blink');
-          const thumbMouth = document.getElementById('res-thumb-mouth');
-          if (thumbNeutral) {
-            thumbNeutral.src = biometrik.selfie_face_thumb || (selfieSnapPreview.src || '');
-          }
-          if (thumbBlink) {
-            thumbBlink.src = biometrik.selfie_blink_thumb || (selfieBlinkBlob ? URL.createObjectURL(selfieBlinkBlob) : (biometrik.selfie_face_thumb || ''));
-          }
-          if (thumbMouth) {
-            thumbMouth.src = biometrik.selfie_mouth_thumb || (selfieMouthBlob ? URL.createObjectURL(selfieMouthBlob) : (biometrik.selfie_face_thumb || ''));
-          }
-
-          if (biometrik.similarity_score) {
-            resSimilarityScore.textContent = `${biometrik.similarity_score}% Match`;
-          }
-
-          // Tampilkan Hasil Auto-Crop & Pelurusan Sudut KTP
-          const autoCrop = (result.data && result.data.auto_crop) || {};
-          const deskewCard = document.getElementById('deskew-preview-card');
-          const deskewImg = document.getElementById('res-deskewed-img');
-          const deskewBadge = document.getElementById('deskew-badge');
-          if (autoCrop.deskewed_ktp_thumb) {
-            deskewImg.src = autoCrop.deskewed_ktp_thumb;
-            if (autoCrop.is_deskewed) {
-              deskewBadge.textContent = 'Tegak 90° (Deskewed)';
-              deskewBadge.className = 'text-[11px] font-bold text-blue-700 bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-full';
-            } else {
-              deskewBadge.textContent = 'Posisi Presisi';
-              deskewBadge.className = 'text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full';
-            }
-            deskewCard.classList.remove('hidden');
-          } else {
-            deskewCard.classList.add('hidden');
-          }
-
-          // Simpan data untuk download sertifikat PDF
-          latestKycData = result.data;
-          latestRequestId = result.request_id;
-
-          successContainer.classList.remove('hidden');
-        } else {
-          // GAGAL
-          const userMsg = result.message || 'Verifikasi ditolak: Data tidak sesuai atau biometrik wajah tidak cocok.';
-          errorMessage.textContent = userMsg;
-
-          const errBiometricCard = document.getElementById('err-biometric-card');
-          const errKtpFace = document.getElementById('err-ktp-face');
-          const errSelfieFace = document.getElementById('err-selfie-face');
-          const errSimilarityScore = document.getElementById('err-similarity-score');
-
-          if (biometrik && (biometrik.ktp_face_thumb || biometrik.selfie_face_thumb)) {
-            if (biometrik.ktp_face_thumb) errKtpFace.src = biometrik.ktp_face_thumb;
-            if (biometrik.selfie_face_thumb) errSelfieFace.src = biometrik.selfie_face_thumb;
-            else if (selfieSnapPreview.src) errSelfieFace.src = selfieSnapPreview.src;
-
-            errSimilarityScore.textContent = `${biometrik.similarity_score}% Match`;
-            errBiometricCard.classList.remove('hidden');
-          } else {
-            errBiometricCard.classList.add('hidden');
-          }
-
-          errorContainer.classList.remove('hidden');
+        if (webcamStream) {
+          webcamStream.getTracks().forEach(t => t.stop());
         }
 
-      } catch (err) {
-        console.error('Error:', err);
-        loadingContainer.classList.add('hidden');
-        errorMessage.textContent = 'Gagal menghubungi server verifikasi. Pastikan sistem aktif.';
-        errorContainer.classList.remove('hidden');
-      }
+        formContainer.classList.add('hidden');
+        loadingContainer.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
 
-      lucide.createIcons();
-    });
+        const formData = new FormData();
+        formData.append('file', selectedKtpFile);
+        const primarySelfie = selfieNeutralBlob || selectedSelfieBlob;
+        if (primarySelfie) formData.append('selfie', primarySelfie, 'selfie_neutral.jpg');
+        if (selfieBlinkBlob) formData.append('selfie_blink', selfieBlinkBlob, 'selfie_blink.jpg');
+        if (selfieMouthBlob) formData.append('selfie_mouth', selfieMouthBlob, 'selfie_mouth.jpg');
 
-    // =============================================================
-    // FITUR 4: DOWNLOAD SERTIFIKAT AUDIT PDF RESMI
-    // =============================================================
+        try {
+          const response = await fetch('/api/verify', { method: 'POST', body: formData });
+          if (response.status === 401) {
+            window.location.href = '/login';
+            return;
+          }
+
+          const result = await response.json();
+          loadingContainer.classList.add('hidden');
+
+          if (response.status === 409 && result.code === 'ALREADY_APPROVED') {
+            await refreshCustomerDashboard();
+            if (isKycVerifiedLocked) {
+              const lockedBanner = document.getElementById('kyc-locked-banner');
+              const formWrapper = document.getElementById('ekyc-form-wrapper');
+              if (lockedBanner) lockedBanner.classList.remove('hidden');
+              if (formWrapper) formWrapper.classList.add('hidden');
+            } else {
+              const bannerBox = document.getElementById('error-banner-box');
+              const bannerIconWrap = document.getElementById('error-banner-icon-wrap');
+              const bannerTitle = document.getElementById('error-banner-title');
+              const errBiometricCard = document.getElementById('err-biometric-card');
+              if (bannerBox) bannerBox.className = 'border-l-2 border-[#B91C1C] pl-4 py-1 space-y-1.5';
+              if (bannerIconWrap) bannerIconWrap.className = 'text-[#B91C1C] inline-flex items-center';
+              if (bannerTitle) {
+                bannerTitle.className = 'text-base font-bold text-[#931D2D]';
+                bannerTitle.textContent = 'Pengajuan Ditolak: NIK Sudah Terverifikasi';
+              }
+              errorMessage.className = 'text-xs text-[#4A4F4B] leading-relaxed';
+              errorMessage.textContent = result.message || 'NIK pada foto KTP ini sudah berstatus APPROVED pada akun lain.';
+              if (errBiometricCard) errBiometricCard.classList.add('hidden');
+              errorContainer.classList.remove('hidden');
+            }
+            if (window.lucide) lucide.createIcons();
+            return;
+          }
+
+          const isSuccess = result.success === true && result.data && result.data.status === 'SUCCESS';
+          const antiFraud = (result.data && result.data.validasi_anti_fraud) || {};
+          const isOverallValid = antiFraud.is_overall_valid === true;
+          const biometrik = (result.data && result.data.biometrik_wajah) || {};
+
+          if (isSuccess && isOverallValid) {
+            const info = result.data.data_ekstraksi || {};
+            resNama.textContent = info.nama || 'TERVERIFIKASI';
+            resNik.textContent = info.nik_masked || (info.nik ? `${info.nik.substring(0, 6)}******${info.nik.substring(12)}` : 'TERVERIFIKASI');
+            resDob.textContent = info.tanggal_lahir || '-';
+            resAlamat.textContent = info.alamat || info.kabupaten_kota || '-';
+
+            const resDukcapilRegion = document.getElementById('res-dukcapil-region');
+            const resRegionBadge = document.getElementById('res-region-badge');
+            resDukcapilRegion.textContent = antiFraud.wilayah_dukcapil || '-';
+            resRegionBadge.textContent = antiFraud.is_region_consistent ? 'Sinkron Kemendagri' : 'Wilayah NIK Valid';
+
+            setImageSlot('res-ktp-face-slot', biometrik.ktp_face_thumb, 'Pasfoto KTP');
+            setImageSlot('res-selfie-face-slot', biometrik.selfie_face_thumb || latestSelfiePreviewUrl, 'Foto Selfie');
+            setImageSlot('res-thumb-neutral-slot', biometrik.selfie_face_thumb || latestSelfiePreviewUrl, 'Tahap 1 Netral');
+            setImageSlot('res-thumb-blink-slot', biometrik.selfie_blink_thumb || (selfieBlinkBlob ? URL.createObjectURL(selfieBlinkBlob) : biometrik.selfie_face_thumb), 'Tahap 2 Kedip');
+            setImageSlot('res-thumb-mouth-slot', biometrik.selfie_mouth_thumb || (selfieMouthBlob ? URL.createObjectURL(selfieMouthBlob) : biometrik.selfie_face_thumb), 'Tahap 3 Buka Mulut');
+
+            if (biometrik.similarity_score) resSimilarityScore.textContent = `${biometrik.similarity_score}% Match`;
+
+            const autoCrop = (result.data && result.data.auto_crop) || {};
+            const deskewCard = document.getElementById('deskew-preview-card');
+            const deskewBadge = document.getElementById('deskew-badge');
+            if (autoCrop.deskewed_ktp_thumb) {
+              setImageSlot('res-deskewed-img-slot', autoCrop.deskewed_ktp_thumb, 'KTP Deskewed', 'w-full h-auto max-h-48 object-contain');
+              deskewBadge.textContent = autoCrop.is_deskewed ? 'Tegak 90 Derajat (Deskewed)' : 'Posisi Presisi';
+              deskewCard.classList.remove('hidden');
+            } else {
+              setImageSlot('res-deskewed-img-slot', '');
+              deskewCard.classList.add('hidden');
+            }
+
+            latestKycData = result.data;
+            latestRequestId = result.request_id;
+            const resPubBtn = document.getElementById('btn-res-public-verify');
+            if (resPubBtn && latestRequestId) {
+              resPubBtn.href = `/verify/${encodeURIComponent(latestRequestId)}`;
+            }
+            successContainer.classList.remove('hidden');
+            await refreshCustomerDashboard();
+          } else {
+            const isManualReview = (result.decision_tier === 'MANUAL_REVIEW') || (result.status === 'MANUAL_REVIEW');
+            const bannerBox = document.getElementById('error-banner-box');
+            const bannerIconWrap = document.getElementById('error-banner-icon-wrap');
+            const bannerTitle = document.getElementById('error-banner-title');
+
+            if (isManualReview) {
+              bannerBox.className = 'border-l-2 border-[#B45309] pl-4 py-1 space-y-1.5';
+              bannerIconWrap.className = 'text-[#B45309] inline-flex items-center';
+              bannerTitle.className = 'text-base font-bold text-[#7A4B00]';
+              bannerTitle.textContent = 'Menunggu Tinjauan Manual (MANUAL REVIEW)';
+              errorMessage.className = 'text-xs text-[#4A4F4B] leading-relaxed';
+            } else {
+              bannerBox.className = 'border-l-2 border-[#B91C1C] pl-4 py-1 space-y-1.5';
+              bannerIconWrap.className = 'text-[#B91C1C] inline-flex items-center';
+              bannerTitle.className = 'text-base font-bold text-[#931D2D]';
+              bannerTitle.textContent = result.code === 'NIK_ACCOUNT_MISMATCH'
+                ? 'Verifikasi Ditolak: NIK KTP Berbeda dengan Akun'
+                : 'Verifikasi Ditolak / Tidak Sesuai';
+              errorMessage.className = 'text-xs text-[#4A4F4B] leading-relaxed';
+            }
+
+            errorMessage.textContent = result.message || 'Verifikasi ditolak: Data tidak sesuai atau biometrik wajah tidak cocok.';
+
+            const errBiometricCard = document.getElementById('err-biometric-card');
+            const errSimilarityScore = document.getElementById('err-similarity-score');
+            const errBioBadge = document.getElementById('err-biometric-badge');
+            const errBioIcon = document.getElementById('err-biometric-icon-box');
+            const errSelfieFrame = document.getElementById('err-selfie-frame');
+            const errBioNote = document.getElementById('err-biometric-note');
+
+            if (biometrik && (biometrik.ktp_face_thumb || biometrik.selfie_face_thumb)) {
+              setImageSlot('err-ktp-face-slot', biometrik.ktp_face_thumb, 'Pasfoto KTP');
+              setImageSlot('err-selfie-face-slot', biometrik.selfie_face_thumb || latestSelfiePreviewUrl, 'Foto Selfie');
+
+              errSimilarityScore.textContent = `${biometrik.similarity_score}% Match`;
+              if (biometrik.is_match === true) {
+                errBioBadge.textContent = 'Wajah Cocok';
+                errBioBadge.className = 'text-xs font-semibold text-[#064234] bg-[#E6F1ED] px-2.5 py-0.5 rounded';
+                errBioIcon.className = 'w-9 h-9 rounded-md bg-[#0A5C48] text-white flex items-center justify-center';
+                errBioIcon.innerHTML = '<i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>';
+                errSimilarityScore.className = 'text-xs font-bold text-[#0A5C48] mt-1 font-mono tabular-nums';
+                errSelfieFrame.className = 'w-24 h-24 sm:w-28 sm:h-28 rounded-md overflow-hidden bg-[#ECEEE9] border border-[#0A5C48] mx-auto';
+                errBioNote.className = 'text-xs text-center text-[#111312] bg-[#F6F7F5] p-3 rounded-md';
+                errBioNote.textContent = 'Pencocokan wajah berhasil; verifikasi tertahan oleh indikator pemeriksaan lain di atas.';
+              } else {
+                errBioBadge.textContent = 'Wajah Berbeda (Ditolak)';
+                errBioBadge.className = 'text-xs font-semibold text-[#931D2D] bg-[#FDF0F1] px-2.5 py-0.5 rounded';
+                errBioIcon.className = 'w-9 h-9 rounded-md bg-[#B91C1C] text-white flex items-center justify-center';
+                errBioIcon.innerHTML = '<i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>';
+                errSimilarityScore.className = 'text-xs font-bold text-[#931D2D] mt-1 font-mono tabular-nums';
+                errSelfieFrame.className = 'w-24 h-24 sm:w-28 sm:h-28 rounded-md overflow-hidden bg-[#ECEEE9] border border-[#F3C4C9] mx-auto';
+                errBioNote.className = 'text-xs text-center text-[#931D2D] bg-[#FDF0F1] p-3 rounded-md';
+                errBioNote.textContent = 'Sistem mendeteksi bahwa wajah Anda tidak cocok dengan foto pemilik sah KTP ini.';
+              }
+              errBiometricCard.classList.remove('hidden');
+            } else {
+              errBiometricCard.classList.add('hidden');
+            }
+
+            errorContainer.classList.remove('hidden');
+            await refreshCustomerDashboard();
+          }
+        } catch (err) {
+          console.error('Error:', err);
+          loadingContainer.classList.add('hidden');
+          errorMessage.textContent = 'Gagal menghubungi server verifikasi. Pastikan sistem aktif.';
+          errorContainer.classList.remove('hidden');
+        }
+        if (window.lucide) lucide.createIcons();
+      });
+    }
+
     let latestKycData = null;
     let latestRequestId = null;
+
+    let isCustomerChatOpen = false;
+    let customerChatHistory = [];
+
+    function toggleCustomerAssistant() {
+      const win = document.getElementById('customer-copilot-window');
+      if (!win) return;
+      isCustomerChatOpen = !isCustomerChatOpen;
+      win.classList.toggle('hidden', !isCustomerChatOpen);
+      if (isCustomerChatOpen) {
+        const inp = document.getElementById('customer-copilot-input');
+        if (inp) inp.focus();
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function askCustomerPreset(q) {
+      const inp = document.getElementById('customer-copilot-input');
+      if (!inp) return;
+      inp.value = q;
+      submitCustomerAssistant(new Event('submit'));
+    }
+
+    async function submitCustomerAssistant(e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById('customer-copilot-input');
+      const box = document.getElementById('customer-copilot-messages');
+      if (!inp || !box) return;
+      const msg = (inp.value || '').trim();
+      if (!msg) return;
+      inp.value = '';
+
+      const userEl = document.createElement('div');
+      userEl.className = 'flex justify-end';
+      userEl.innerHTML = `<div class="bg-[#0A5C48] text-white px-3 py-2 rounded-lg max-w-[85%] leading-relaxed">${escapeHtml(msg)}</div>`;
+      box.appendChild(userEl);
+      box.scrollTop = box.scrollHeight;
+
+      const loadEl = document.createElement('div');
+      loadEl.className = 'bg-white px-3 py-2 rounded-lg text-[#5F645F] inline-block';
+      loadEl.textContent = 'Memeriksa panduan e-KYC...';
+      box.appendChild(loadEl);
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        const resp = await fetch('/api/customer/chat/rag', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg, history: customerChatHistory }),
+        });
+        loadEl.remove();
+        if (resp.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        const payload = await resp.json();
+        const ans = (payload.data && payload.data.answer) ? payload.data.answer : 'Maaf, terjadi gangguan sementara.';
+        customerChatHistory.push({ role: 'user', content: msg });
+        customerChatHistory.push({ role: 'assistant', content: ans });
+        if (customerChatHistory.length > 8) customerChatHistory = customerChatHistory.slice(-6);
+
+        const formatted = escapeHtml(ans)
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 bg-[#ECEEE9] rounded text-[11px] font-mono">$1</code>')
+          .replace(/\n/g, '<br>');
+        const botEl = document.createElement('div');
+        botEl.className = 'bg-white p-3 rounded-lg text-[#111312] leading-relaxed';
+        botEl.innerHTML = formatted;
+        box.appendChild(botEl);
+      } catch (err) {
+        loadEl.remove();
+        const errEl = document.createElement('div');
+        errEl.className = 'bg-[#FDF0F1] p-3 rounded-lg text-[#931D2D]';
+        errEl.textContent = 'Gagal menghubungi asisten.';
+        box.appendChild(errEl);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
 
     async function downloadAuditCertificate() {
       if (!latestKycData) {
@@ -1333,22 +2153,16 @@
       }
       const btn = document.getElementById('btn-download-pdf');
       const originalHtml = btn.innerHTML;
-      btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Sedang Menghasilkan PDF Resmi...</span>';
-      lucide.createIcons();
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin" aria-hidden="true"></i><span>Menghasilkan PDF Resmi...</span>';
+      if (window.lucide) lucide.createIcons();
 
       try {
         const response = await fetch('/api/download-certificate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            data: latestKycData,
-            request_id: latestRequestId
-          })
+          body: JSON.stringify({ data: latestKycData, request_id: latestRequestId })
         });
-
-        if (!response.ok) {
-          throw new Error('Gagal mencetak sertifikat PDF.');
-        }
+        if (!response.ok) throw new Error('Gagal mencetak sertifikat PDF.');
 
         const blob = await response.blob();
         const downloadUrl = window.URL.createObjectURL(blob);
@@ -1360,14 +2174,21 @@
         a.remove();
         window.URL.revokeObjectURL(downloadUrl);
       } catch (err) {
-        console.error('Download error:', err);
-        alert('Gagal mengunduh sertifikat: ' + err.message);
+        alert(err.message);
       } finally {
         btn.innerHTML = originalHtml;
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
       }
     }
   </script>
+{% endif %}
 
+  <script>
+    function initGlobalLucideIcons() {
+      if (window.lucide) lucide.createIcons();
+    }
+    document.addEventListener('DOMContentLoaded', initGlobalLucideIcons);
+    window.addEventListener('load', initGlobalLucideIcons);
+  </script>
 </body>
 </html>

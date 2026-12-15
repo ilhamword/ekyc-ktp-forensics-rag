@@ -13,15 +13,22 @@ __pycache__/
 !.env.example
 webhook_config.json
 
-# IDE & OS artifacts
+# IDE, OS & local AI agent artifacts
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+.agent/
+.agents/
+AGENTS.md
+skills-lock.json
 
 # Runtime uploads, generated databases, logs & sample outputs
 uploads/*
 static/*
+!static/verifid-theme.css
+!static/fonts/
+!static/fonts/*
 *.db
 *.sqlite
 *.sqlite3

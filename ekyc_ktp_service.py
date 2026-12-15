@@ -11,6 +11,7 @@ Zero External API / Zero Cloud Dependency
 import os
 import re
 import cv2
+import time
 import atexit
 import base64
 import logging
@@ -19,8 +20,9 @@ import numpy as np
 from datetime import datetime
 from typing import Dict, Any, Optional, List, Tuple
 
-# Import Database Wilayah Kemendagri / Dukcapil
+# Import Database Wilayah Kemendagri / Dukcapil & OCR Provider Pattern
 from dukcapil_wilayah import parse_nik_region, verify_region_consistency
+from providers.ocr_providers import extract_ktp_lines_with_provider
 
 # Inisialisasi Logger
 logging.basicConfig(
@@ -29,14 +31,29 @@ logging.basicConfig(
 )
 logger = logging.getLogger("eKYC-Local-Engine")
 
-# Singleton Instances
+# Singleton Instances (hanya memuat 1 backend biometrik aktif pada satu waktu)
 _OCR_READER = None
 _FACE_CASCADE = None
 _FACENET_MODEL = None
 _FACENET_DEVICE = None
+_ARCFACE_SESSION = None
+_ARCFACE_LOCK = threading.Lock()
 _FACE_LANDMARKER = None
 _LANDMARKER_LOCK = threading.Lock()
-_LANDMARKER_TASK_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "face_landmarker.task")
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+_LANDMARKER_TASK_PATH = os.path.join(_BASE_DIR, "models", "face_landmarker.task")
+_DEFAULT_ARCFACE_PATH = os.path.join(_BASE_DIR, "models", "arcface_w600k_r50.onnx")
+
+_ARCFACE_DST_112 = np.array(
+    [
+        [38.2946, 51.6963],  # Left eye (viewer's left)
+        [73.5318, 51.5014],  # Right eye (viewer's right)
+        [56.0252, 71.7366],  # Nose tip
+        [41.5493, 92.3655],  # Left mouth corner
+        [70.7299, 92.2041],  # Right mouth corner
+    ],
+    dtype=np.float32,
+)
 
 def get_ocr_reader():
     """Mengambil atau menginisialisasi singleton model EasyOCR lokal (GPU/CPU)."""
@@ -62,6 +79,79 @@ def get_face_cascade():
         cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
         _FACE_CASCADE = cv2.CascadeClassifier(cascade_path)
     return _FACE_CASCADE
+
+
+def get_arcface_onnx_path() -> str:
+    """Mengembalikan path file bobot ArcFace ONNX dari env `ARCFACE_ONNX_PATH` atau default lokal."""
+    raw = (os.getenv("ARCFACE_ONNX_PATH") or "").strip()
+    if not raw:
+        return _DEFAULT_ARCFACE_PATH
+    if os.path.isabs(raw):
+        return raw
+    return os.path.join(_BASE_DIR, raw)
+
+
+def get_arcface_session():
+    """
+    Menginisialisasi singleton ONNX Runtime CPUExecutionProvider untuk model ArcFace.
+    Menggunakan CPU agar bebas konflik CUDA/cuDNN dengan PyTorch dan hemat VRAM 6GB.
+    """
+    global _ARCFACE_SESSION
+    model_path = get_arcface_onnx_path()
+    if not os.path.exists(model_path):
+        raise FileNotFoundError(f"File bobot ArcFace ONNX tidak ditemukan: {model_path}")
+
+    with _ARCFACE_LOCK:
+        if _ARCFACE_SESSION is None:
+            import onnxruntime as ort
+
+            opts = ort.SessionOptions()
+            opts.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 2)))
+            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            logger.info(f"Memuat model Biometrik ArcFace ONNX (CPUExecutionProvider): {model_path}")
+            _ARCFACE_SESSION = ort.InferenceSession(
+                model_path,
+                sess_options=opts,
+                providers=["CPUExecutionProvider"],
+            )
+            logger.info("Model Biometrik ArcFace ONNX siap digunakan.")
+    return _ARCFACE_SESSION
+
+
+def resolve_face_backend() -> Tuple[str, bool]:
+    """
+    Memilih backend biometrik aktif sesuai `FACE_BACKEND` (`arcface_onnx` atau `facenet`),
+    dengan fallback otomatis ke `facenet` bila file `.onnx` / `onnxruntime` tidak tersedia.
+    Returns: (backend_id, fallback_used)
+    """
+    requested = (os.getenv("FACE_BACKEND") or "arcface_onnx").strip().lower()
+    if requested in ("arcface", "arcface_onnx", "onnx"):
+        model_path = get_arcface_onnx_path()
+        if os.path.exists(model_path):
+            try:
+                import onnxruntime  # noqa: F401
+                return "arcface_onnx", False
+            except Exception as exc:
+                logger.warning("onnxruntime tidak siap (%s), fallback ke FaceNet VGGFace2.", exc)
+                return "facenet", True
+        logger.warning("ArcFace ONNX belum tersedia di %s, fallback otomatis ke FaceNet VGGFace2.", model_path)
+        return "facenet", True
+    return "facenet", False
+
+
+def _get_face_backend_thresholds(backend_id: str) -> Dict[str, float]:
+    """Ambang batas kalibrasi L2 & Cosine Similarity per backbone biometrik."""
+    if backend_id == "arcface_onnx":
+        return {
+            "pass_l2_max": 1.11,
+            "pass_cosine_min": 0.38,
+            "gray_zone_l2_min": 0.92,
+        }
+    return {
+        "pass_l2_max": 0.85,
+        "pass_cosine_min": 0.60,
+        "gray_zone_l2_min": 0.62,
+    }
 
 
 def get_facenet_model():
@@ -236,6 +326,212 @@ def encode_image_to_base64(img_bgr: np.ndarray, max_size: int = 240) -> str:
     return ""
 
 
+def analyze_fft_moire(gray_img: np.ndarray) -> Dict[str, Any]:
+    """
+    Analisis Spektral 2D FFT (Fast Fourier Transform) untuk mendeteksi pola Moiré /
+    grid piksel layar monitor/HP pada serangan screen replay.
+    """
+    try:
+        if gray_img is None or gray_img.size == 0 or min(gray_img.shape[:2]) < 32:
+            return {
+                "fft_high_freq_ratio": 0.0,
+                "fft_peak_spike": 0.0,
+                "moire_detected": False,
+            }
+
+        h, w = gray_img.shape[:2]
+        ch, cw = min(h, 256), min(w, 256)
+        y0, x0 = (h - ch) // 2, (w - cw) // 2
+        crop = gray_img[y0:y0 + ch, x0:x0 + cw].astype(np.float32)
+        crop = crop - float(np.mean(crop))
+
+        win = np.outer(np.hanning(ch), np.hanning(cw)).astype(np.float32)
+        fshift = np.fft.fftshift(np.fft.fft2(crop * win))
+        mag = np.log1p(np.abs(fshift)).astype(np.float32)
+
+        bg = cv2.GaussianBlur(mag, (11, 11), 2.5)
+        spike_map = mag - bg
+
+        cy, cx = ch // 2, cw // 2
+        yy, xx = np.ogrid[:ch, :cw]
+        r = np.sqrt((yy - cy) ** 2 + (xx - cx) ** 2)
+        rmax = float(min(cy, cx))
+
+        low_mask = (r > 4.0) & (r <= max(8.0, rmax * 0.25))
+        outer_mask = (r > max(8.0, rmax * 0.25)) & (r <= rmax * 0.94)
+
+        if not np.any(low_mask) or not np.any(outer_mask):
+            return {
+                "fft_high_freq_ratio": 0.0,
+                "fft_peak_spike": 0.0,
+                "moire_detected": False,
+            }
+
+        low_mean = float(np.mean(mag[low_mask]))
+        outer_mean = float(np.mean(mag[outer_mask]))
+        hi_ratio = outer_mean / (low_mean + 1e-6)
+        peak_spike = float(np.max(spike_map[outer_mask]))
+        moire_detected = bool(peak_spike >= 2.85)
+
+        return {
+            "fft_high_freq_ratio": round(hi_ratio, 3),
+            "fft_peak_spike": round(peak_spike, 3),
+            "moire_detected": moire_detected,
+        }
+    except Exception as exc:
+        logger.warning(f"Error analisis spektral FFT Moiré: {exc}")
+        return {
+            "fft_high_freq_ratio": 0.0,
+            "fft_peak_spike": 0.0,
+            "moire_detected": False,
+        }
+
+
+def assess_ktp_image_quality(img_bgr: Optional[np.ndarray]) -> Dict[str, Any]:
+    """
+    Pre-Inference Image Quality Gate untuk foto KTP:
+    Mengevaluasi resolusi minimum, tingkat blur (Laplacian variance),
+    pantulan glare/kilau laminasi (HSV), serta kondisi pencahayaan.
+    """
+    if img_bgr is None or img_bgr.size == 0:
+        return {
+            "verdict": "FAIL_QUALITY",
+            "quality_score": 0.0,
+            "width": 0,
+            "height": 0,
+            "is_low_resolution": True,
+            "blur_laplacian_var": 0.0,
+            "blur_severity": "HIGH",
+            "is_blurry": True,
+            "glare_ratio": 0.0,
+            "glare_max_blob_ratio": 0.0,
+            "glare_severity": "LOW",
+            "has_severe_glare": False,
+            "mean_brightness": 0.0,
+            "is_underexposed": True,
+            "is_overexposed": False,
+            "issues": ["EMPTY_IMAGE"],
+        }
+
+    h, w = img_bgr.shape[:2]
+    is_low_res = bool(min(h, w) < 200 or w < 320)
+
+    scale = 800.0 / float(max(w, 1))
+    resized = (
+        cv2.resize(img_bgr, (800, max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
+        if w != 800
+        else img_bgr
+    )
+    rh, rw = resized.shape[:2]
+    y1, y2 = int(rh * 0.06), max(int(rh * 0.94), int(rh * 0.06) + 1)
+    x1, x2 = int(rw * 0.06), max(int(rw * 0.94), int(rw * 0.06) + 1)
+    inner = resized[y1:y2, x1:x2]
+
+    gray = cv2.cvtColor(inner, cv2.COLOR_BGR2GRAY)
+    blur_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    mean_brightness = float(np.mean(gray))
+
+    if blur_var < 12.0:
+        blur_severity = "HIGH"
+    elif blur_var < 35.0:
+        blur_severity = "MODERATE"
+    else:
+        blur_severity = "LOW"
+    is_blurry = blur_severity in ("MODERATE", "HIGH")
+
+    hsv = cv2.cvtColor(inner, cv2.COLOR_BGR2HSV)
+    glare_mask = ((hsv[:, :, 2] >= 242) & (hsv[:, :, 1] <= 35)).astype(np.uint8)
+    glare_ratio = float(np.mean(glare_mask))
+
+    num_lbl, _, stats, _ = cv2.connectedComponentsWithStats(glare_mask, connectivity=8)
+    glare_max_blob_ratio = (
+        float(np.max(stats[1:, cv2.CC_STAT_AREA]) / float(glare_mask.size))
+        if num_lbl > 1
+        else 0.0
+    )
+
+    is_overexposed = bool(glare_ratio > 0.60 or mean_brightness > 235.0)
+    is_underexposed = bool(mean_brightness < 40.0)
+
+    if 0.15 <= glare_ratio <= 0.60 and glare_max_blob_ratio >= 0.05:
+        glare_severity = "HIGH"
+    elif 0.05 <= glare_ratio <= 0.60 and glare_max_blob_ratio >= 0.025:
+        glare_severity = "MODERATE"
+    else:
+        glare_severity = "LOW"
+    has_severe_glare = glare_severity == "HIGH"
+
+    issues: List[str] = []
+    penalty = 0.0
+    if is_low_res:
+        issues.append("LOW_RESOLUTION")
+        penalty += 25.0
+    if blur_severity == "HIGH":
+        issues.append("SEVERE_BLUR")
+        penalty += 35.0
+    elif blur_severity == "MODERATE":
+        issues.append("MODERATE_BLUR")
+        penalty += 15.0
+    if glare_severity == "HIGH":
+        issues.append("HIGH_GLARE")
+        penalty += 30.0
+    elif glare_severity == "MODERATE":
+        issues.append("MODERATE_GLARE")
+        penalty += 14.0
+    if is_overexposed:
+        issues.append("OVEREXPOSED")
+        penalty += 25.0
+    if is_underexposed:
+        issues.append("UNDEREXPOSED")
+        penalty += 25.0
+
+    quality_score = round(max(5.0, min(99.5, 99.0 - penalty)), 1)
+    if is_low_res or blur_severity == "HIGH" or has_severe_glare or is_overexposed or is_underexposed:
+        verdict = "FAIL_QUALITY"
+    elif issues:
+        verdict = "WARN_QUALITY"
+    else:
+        verdict = "PASS"
+
+    return {
+        "verdict": verdict,
+        "quality_score": quality_score,
+        "width": int(w),
+        "height": int(h),
+        "is_low_resolution": is_low_res,
+        "blur_laplacian_var": round(blur_var, 1),
+        "blur_severity": blur_severity,
+        "is_blurry": is_blurry,
+        "glare_ratio": round(glare_ratio, 4),
+        "glare_max_blob_ratio": round(glare_max_blob_ratio, 4),
+        "glare_severity": glare_severity,
+        "has_severe_glare": has_severe_glare,
+        "mean_brightness": round(mean_brightness, 1),
+        "is_underexposed": is_underexposed,
+        "is_overexposed": is_overexposed,
+        "issues": issues,
+    }
+
+
+def _get_hardware_telemetry() -> Dict[str, Any]:
+    """Mengambil ringkasan device komputasi (CUDA GPU / CPU) tanpa memicu load model berat."""
+    try:
+        import torch
+        cuda_ok = bool(torch.cuda.is_available())
+        gpu_name = torch.cuda.get_device_name(0) if cuda_ok else None
+        return {
+            "device": "cuda" if cuda_ok else "cpu",
+            "cuda_available": cuda_ok,
+            "gpu_name": gpu_name,
+        }
+    except Exception:
+        return {
+            "device": "cpu",
+            "cuda_available": False,
+            "gpu_name": None,
+        }
+
+
 def check_face_liveness(selfie_bgr: Optional[np.ndarray]) -> Dict[str, Any]:
     """
     Forensik Passive Liveness Detection (Anti-Spoofing):
@@ -243,13 +539,16 @@ def check_face_liveness(selfie_bgr: Optional[np.ndarray]) -> Dict[str, Any]:
        Mendeteksi foto kertas buram atau foto cetak kasar.
     2. Analisis Distribusi Krominansi Kulit Manusia (YCrCb Skin Naturalness):
        Mendeteksi pantulan cahaya layar LCD/OLED HP yang memancarkan backlight anomali.
-    3. Analisis Frekuensi Spektral (Moiré Grid Pattern):
-       Mendeteksi pola garis-garis pixel layar HP saat direkam oleh webcam.
+    3. Analisis Frekuensi Spektral 2D FFT (Moiré Grid Pattern):
+       Mendeteksi pola garis/grid piksel layar HP atau monitor saat screen replay attack.
     """
     if selfie_bgr is None or selfie_bgr.size == 0:
         return {
             "is_live": False,
             "liveness_score": 0.0,
+            "fft_high_freq_ratio": 0.0,
+            "fft_peak_spike": 0.0,
+            "moire_detected": False,
             "verdict": "NO_FACE",
             "keterangan": "Wajah tidak terdeteksi untuk evaluasi liveness."
         }
@@ -265,18 +564,31 @@ def check_face_liveness(selfie_bgr: Optional[np.ndarray]) -> Dict[str, Any]:
         skin_mask = (cr >= 125) & (cr <= 180) & (cb >= 70) & (cb <= 135)
         skin_ratio = float(np.sum(skin_mask) / float(gray.size))
 
-        # Evaluasi Kebenaran Liveness:
-        # Foto manusia alami biasanya memiliki lap_var antara 35 dan 900, dan skin_ratio > 0.15
-        is_live = bool(lap_var >= 30.0 and skin_ratio >= 0.12)
-        
-        # Skor Liveness Confidence (0 - 100%)
-        base_score = 65.0 + min(22.0, (lap_var / 25.0)) + min(12.0, (skin_ratio * 15.0))
-        score = round(float(min(99.4, max(15.0, base_score))), 1)
+        # 2D FFT Spectral Moire Analysis
+        fft_res = analyze_fft_moire(gray)
+        moire_detected = bool(fft_res["moire_detected"])
 
-        if is_live:
-            keterangan = "Liveness Valid: Tekstur kulit 3D alami terverifikasi, tidak ditemukan pola layar HP atau cetakan kertas."
+        # Evaluasi Kebenaran Liveness:
+        # Kulit wajah pada webcam laptop rumahan (480p/denoised) umumnya punya lap_var 12-40;
+        # foto kertas sangat buram/datar (< 10.0), rasio kulit tidak wajar (< 0.12), atau spike Moiré FFT tetap ditolak.
+        texture_and_skin_ok = bool(lap_var >= 10.0 and skin_ratio >= 0.12)
+        is_live = bool(texture_and_skin_ok and not moire_detected)
+
+        # Skor Liveness Confidence (0 - 100%)
+        base_score = 72.0 + min(16.0, (lap_var / 20.0)) + min(11.0, (skin_ratio * 14.0))
+        if moire_detected:
+            score = round(float(min(42.0, max(12.0, base_score - 45.0))), 1)
+            keterangan = (
+                f"Peringatan Anti-Spoofing (FFT Moiré): Terdeteksi pola frekuensi periodik piksel layar "
+                f"(FFT spike {fft_res['fft_peak_spike']} >= 2.85), indikasi screen replay attack."
+            )
+            verdict = "SUSPECTED_SCREEN_REPLAY"
+        elif is_live:
+            score = round(float(min(99.4, max(15.0, base_score))), 1)
+            keterangan = "Liveness Valid: Tekstur kulit 3D alami dan spektrum FFT bersih, tidak ditemukan pola layar HP atau cetakan kertas."
             verdict = "REAL_HUMAN"
         else:
+            score = round(float(min(68.0, max(15.0, base_score - 15.0))), 1)
             keterangan = "Peringatan Anti-Spoofing: Kualitas tekstur atau warna tidak wajar, diduga menggunakan layar HP atau cetakan foto."
             verdict = "SUSPECTED_SPOOF"
 
@@ -285,6 +597,9 @@ def check_face_liveness(selfie_bgr: Optional[np.ndarray]) -> Dict[str, Any]:
             "liveness_score": score,
             "skin_ratio": round(skin_ratio, 2),
             "laplacian_var": round(lap_var, 1),
+            "fft_high_freq_ratio": fft_res["fft_high_freq_ratio"],
+            "fft_peak_spike": fft_res["fft_peak_spike"],
+            "moire_detected": moire_detected,
             "verdict": verdict,
             "keterangan": keterangan
         }
@@ -293,6 +608,9 @@ def check_face_liveness(selfie_bgr: Optional[np.ndarray]) -> Dict[str, Any]:
         return {
             "is_live": True,
             "liveness_score": 85.0,
+            "fft_high_freq_ratio": 0.0,
+            "fft_peak_spike": 0.0,
+            "moire_detected": False,
             "verdict": "BYPASS",
             "keterangan": f"Evaluasi liveness default: {str(e)}"
         }
@@ -397,6 +715,93 @@ def extract_facial_ear_mar(img_bgr: Optional[np.ndarray]) -> Optional[Dict[str, 
         return None
 
 
+def _evaluate_blink_condition(
+    cur_lm: Dict[str, float],
+    neutral_ear: Optional[float] = None,
+    neutral_blink: Optional[float] = None,
+) -> tuple[bool, float, float]:
+    base_ear = float(neutral_ear) if neutral_ear is not None else float(cur_lm["ear"])
+    base_blink = float(neutral_blink) if neutral_blink is not None else 0.0
+    ear_drop = base_ear - float(cur_lm["ear"])
+    blink_blend_gain = float(cur_lm["eye_blink_max"]) - base_blink
+    low_ear_ok = float(cur_lm["ear"]) <= 0.22 and (neutral_ear is None or float(neutral_ear) > 0.23)
+    blink_ok = (
+        (ear_drop >= 0.035)
+        or low_ear_ok
+        or (float(cur_lm["eye_blink_max"]) >= 0.35)
+        or (blink_blend_gain >= 0.12)
+    )
+    return blink_ok, ear_drop, blink_blend_gain
+
+
+def _evaluate_mouth_condition(
+    cur_lm: Dict[str, float],
+    neutral_mar: Optional[float] = None,
+    neutral_jaw: Optional[float] = None,
+    neutral_smile: Optional[float] = None,
+) -> tuple[bool, float, float, float]:
+    base_mar = float(neutral_mar) if neutral_mar is not None else float(cur_lm["mar"])
+    base_jaw = float(neutral_jaw) if neutral_jaw is not None else float(cur_lm["jaw_open"])
+    base_smile = float(neutral_smile) if neutral_smile is not None else float(cur_lm["mouth_smile_avg"])
+    mar_gain = float(cur_lm["mar"]) - base_mar
+    jaw_gain = float(cur_lm["jaw_open"]) - base_jaw
+    smile_gain = float(cur_lm["mouth_smile_avg"]) - base_smile
+    mouth_ok = (
+        (mar_gain >= 0.06)
+        or (float(cur_lm["mar"]) >= 0.28)
+        or (jaw_gain >= 0.12)
+        or (float(cur_lm["jaw_open"]) >= 0.22)
+        or (smile_gain >= 0.15)
+        or (float(cur_lm["mouth_smile_avg"]) >= 0.40)
+    )
+    return mouth_ok, mar_gain, jaw_gain, smile_gain
+
+
+def evaluate_liveness_probe_bytes(
+    image_bytes: bytes,
+    stage: str = "neutral",
+    neutral_ear: Optional[float] = None,
+    neutral_mar: Optional[float] = None,
+    neutral_blink: Optional[float] = None,
+    neutral_jaw: Optional[float] = None,
+    neutral_smile: Optional[float] = None,
+) -> Dict[str, Any]:
+    """
+    Evaluasi frame webcam tunggal secara real-time menggunakan MediaPipe 478-Landmark
+    untuk umpan balik instan uji netral, kedipan mata, dan buka mulut/senyum.
+    """
+    if not image_bytes:
+        return {"face_detected": False, "stage": stage, "blink_detected": False, "mouth_detected": False}
+
+    arr = np.frombuffer(image_bytes, dtype=np.uint8)
+    img_bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if img_bgr is None or img_bgr.size == 0:
+        return {"face_detected": False, "stage": stage, "blink_detected": False, "mouth_detected": False}
+
+    lm = extract_facial_ear_mar(img_bgr)
+    if lm is None:
+        return {"face_detected": False, "stage": stage, "blink_detected": False, "mouth_detected": False}
+
+    blink_ok, ear_drop, blink_gain = _evaluate_blink_condition(
+        lm, neutral_ear=neutral_ear, neutral_blink=neutral_blink
+    )
+    mouth_ok, mar_gain, jaw_gain, smile_gain = _evaluate_mouth_condition(
+        lm, neutral_mar=neutral_mar, neutral_jaw=neutral_jaw, neutral_smile=neutral_smile
+    )
+    return {
+        "face_detected": True,
+        "stage": stage,
+        "metrics": lm,
+        "ear_drop": round(ear_drop, 4),
+        "blink_gain": round(blink_gain, 4),
+        "mar_gain": round(mar_gain, 4),
+        "jaw_gain": round(jaw_gain, 4),
+        "smile_gain": round(smile_gain, 4),
+        "blink_detected": bool(blink_ok),
+        "mouth_detected": bool(mouth_ok),
+    }
+
+
 def verify_active_liveness_sequence(
     neutral_bgr: Optional[np.ndarray],
     blink_bgr: Optional[np.ndarray],
@@ -445,25 +850,16 @@ def verify_active_liveness_sequence(
     mouth_lm = extract_facial_ear_mar(mouth_bgr)
 
     if neutral_lm is not None and blink_lm is not None and mouth_lm is not None:
-        ear_drop = neutral_lm["ear"] - blink_lm["ear"]
-        blink_blend_gain = blink_lm["eye_blink_max"] - neutral_lm["eye_blink_max"]
-        blink_ok = (
-            (ear_drop >= 0.035)
-            or (blink_lm["ear"] <= 0.22)
-            or (blink_lm["eye_blink_max"] >= 0.35)
-            or (blink_blend_gain >= 0.12)
+        blink_ok, ear_drop, _ = _evaluate_blink_condition(
+            blink_lm,
+            neutral_ear=neutral_lm["ear"],
+            neutral_blink=neutral_lm["eye_blink_max"],
         )
-
-        mar_gain = mouth_lm["mar"] - neutral_lm["mar"]
-        jaw_gain = mouth_lm["jaw_open"] - neutral_lm["jaw_open"]
-        smile_gain = mouth_lm["mouth_smile_avg"] - neutral_lm["mouth_smile_avg"]
-        mouth_ok = (
-            (mar_gain >= 0.06)
-            or (mouth_lm["mar"] >= 0.28)
-            or (jaw_gain >= 0.12)
-            or (mouth_lm["jaw_open"] >= 0.22)
-            or (smile_gain >= 0.15)
-            or (mouth_lm["mouth_smile_avg"] >= 0.40)
+        mouth_ok, mar_gain, _, _ = _evaluate_mouth_condition(
+            mouth_lm,
+            neutral_mar=neutral_lm["mar"],
+            neutral_jaw=neutral_lm["jaw_open"],
+            neutral_smile=neutral_lm["mouth_smile_avg"],
         )
 
         landmark_metrics = {
@@ -539,13 +935,100 @@ def verify_active_liveness_sequence(
     }
 
 
+def extract_5pt_landmarks(img_bgr: Optional[np.ndarray]) -> Optional[np.ndarray]:
+    """
+    Mengekstrak 5 titik landmark kanonik (mata kiri, mata kanan, ujung hidung,
+    sudut mulut kiri, sudut mulut kanan) dari MediaPipe FaceLandmarker 478-titik.
+    """
+    if img_bgr is None or img_bgr.size == 0:
+        return None
+    landmarker = get_face_landmarker()
+    if landmarker is None:
+        return None
+
+    try:
+        import mediapipe as mp
+
+        h, w = img_bgr.shape[:2]
+        # Upscale crop kecil (seperti pasfoto KTP) agar deteksi landmark tetap stabil
+        scale = 1.0
+        proc = img_bgr
+        if min(h, w) < 160:
+            scale = 160.0 / float(max(min(h, w), 1))
+            proc = cv2.resize(img_bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_CUBIC)
+
+        ph, pw = proc.shape[:2]
+        rgb = cv2.cvtColor(proc, cv2.COLOR_BGR2RGB)
+        mp_img = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(rgb))
+        with _LANDMARKER_LOCK:
+            result = landmarker.detect(mp_img)
+
+        if not result.face_landmarks:
+            return None
+
+        lm = result.face_landmarks[0]
+
+        def _xy(idx: int) -> np.ndarray:
+            return np.array([lm[idx].x * pw / scale, lm[idx].y * ph / scale], dtype=np.float32)
+
+        left_eye = (_xy(33) + _xy(133)) / 2.0
+        right_eye = (_xy(362) + _xy(263)) / 2.0
+        nose = _xy(1)
+        mouth_left = _xy(61)
+        mouth_right = _xy(291)
+        pts = np.stack([left_eye, right_eye, nose, mouth_left, mouth_right], axis=0).astype(np.float32)
+
+        # Validasi geometri dasar (mata kiri di kiri mata kanan)
+        if pts[0][0] >= pts[1][0]:
+            return None
+        return pts
+    except Exception as exc:
+        logger.debug(f"Gagal mengekstrak 5-point landmark: {exc}")
+        return None
+
+
+def align_face_5pt(
+    face_crop_bgr: Optional[np.ndarray],
+    output_size: Tuple[int, int] = (112, 112),
+) -> Tuple[Optional[np.ndarray], bool]:
+    """
+    Meluruskan posisi wajah berdasarkan 5 titik landmark MediaPipe
+    menggunakan Similarity Affine Transform menuju template kanonik ArcFace/FaceNet.
+    Bila landmark tidak terdeteksi, fallback ke resize standar.
+    """
+    if face_crop_bgr is None or face_crop_bgr.size == 0:
+        return None, False
+
+    out_w, out_h = output_size
+    pts = extract_5pt_landmarks(face_crop_bgr)
+    if pts is not None:
+        dst = _ARCFACE_DST_112.copy()
+        dst[:, 0] *= float(out_w) / 112.0
+        dst[:, 1] *= float(out_h) / 112.0
+        matrix, _ = cv2.estimateAffinePartial2D(pts, dst, method=cv2.LMEDS)
+        if matrix is not None:
+            det = float(matrix[0, 0] * matrix[1, 1] - matrix[0, 1] * matrix[1, 0])
+            if 0.05 <= det <= 25.0:
+                aligned = cv2.warpAffine(
+                    face_crop_bgr,
+                    matrix,
+                    (out_w, out_h),
+                    flags=cv2.INTER_LINEAR,
+                    borderMode=cv2.BORDER_REFLECT_101,
+                )
+                return aligned, True
+
+    return cv2.resize(face_crop_bgr, (out_w, out_h), interpolation=cv2.INTER_AREA), False
+
+
 def compare_biometric_faces(ktp_image_path: str, selfie_image_path: str) -> Dict[str, Any]:
     """
-    Verifikasi Biometrik Wajah Tingkat Perbankan (FaceNet VGGFace2):
-    1. Ekstrak pasfoto dari KTP & foto selfie.
-    2. Ekstrak 512-D L2-normalized Face Embedding menggunakan InceptionResnetV1.
-    3. Hitung Euclidean Distance & Cosine Similarity.
-    4. Evaluasi Liveness & Anti-Spoofing manusia asli vs foto layar/kertas.
+    Verifikasi Biometrik Wajah Tingkat Perbankan (Swappable Backbone + 5-Point Alignment):
+    1. Ekstrak pasfoto KTP & foto selfie, lalu lakukan 5-point affine face alignment.
+    2. Ekstrak 512-D L2-normalized embedding menggunakan backend aktif:
+       - `arcface_onnx` (CPU ONNX Runtime, bebas konflik CUDA & hemat VRAM), atau
+       - `facenet` (PyTorch FaceNet VGGFace2, sekaligus fallback otomatis).
+    3. Hitung Euclidean Distance (L2), Cosine Similarity, & Passive Liveness (Laplacian/YCrCb/2D FFT).
     """
     if not os.path.exists(ktp_image_path) or not os.path.exists(selfie_image_path):
         return {
@@ -605,64 +1088,113 @@ def compare_biometric_faces(ktp_image_path: str, selfie_image_path: str) -> Dict
             "liveness": liveness_res
         }
 
+    backend_id, fallback_used = resolve_face_backend()
+    thresholds = _get_face_backend_thresholds(backend_id)
+
     try:
-        import torch
-        import torch.nn.functional as F
+        if backend_id == "arcface_onnx":
+            try:
+                sess = get_arcface_session()
+                inp_name = sess.get_inputs()[0].name
+                out_name = sess.get_outputs()[0].name
 
-        model, device = get_facenet_model()
+                ktp_aligned, ktp_ok = align_face_5pt(ktp_face, output_size=(112, 112))
+                selfie_aligned, selfie_ok = align_face_5pt(selfie_face, output_size=(112, 112))
+                face_aligned = bool(ktp_ok and selfie_ok)
 
-        def extract_facenet_embedding(face_bgr: np.ndarray):
-            rgb = cv2.cvtColor(face_bgr, cv2.COLOR_BGR2RGB)
-            resized = cv2.resize(rgb, (160, 160))
-            # Standard FaceNet whitening: (pixel - 127.5) / 128.0
-            tensor = (torch.from_numpy(resized).permute(2, 0, 1).float() - 127.5) / 128.0
-            input_batch = tensor.unsqueeze(0).to(device)
-            with torch.no_grad():
-                raw_emb = model(input_batch)
-                norm_emb = F.normalize(raw_emb, p=2, dim=1)
-            return norm_emb
+                def extract_arcface_embedding(aligned_bgr: np.ndarray) -> np.ndarray:
+                    rgb = cv2.cvtColor(aligned_bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
+                    norm = (rgb - 127.5) / 127.5
+                    chw = np.transpose(norm, (2, 0, 1))[None, ...]
+                    raw = sess.run([out_name], {inp_name: chw})[0][0].astype(np.float32)
+                    return raw / max(float(np.linalg.norm(raw)), 1e-12)
 
-        emb_ktp = extract_facenet_embedding(ktp_face)
-        emb_selfie = extract_facenet_embedding(selfie_face)
+                emb_ktp = extract_arcface_embedding(ktp_aligned)
+                emb_selfie = extract_arcface_embedding(selfie_aligned)
+                cosine_sim = float(np.clip(np.dot(emb_ktp, emb_selfie), -1.0, 1.0))
+                l2_dist = float(np.linalg.norm(emb_ktp - emb_selfie))
 
-        # Hitung Jarak Euclidean (L2 Distance) dan Cosine Similarity
-        l2_dist = (emb_ktp - emb_selfie).norm().item()
-        cosine_sim = F.cosine_similarity(emb_ktp, emb_selfie).item()
+                is_match = bool(
+                    l2_dist <= thresholds["pass_l2_max"]
+                    and cosine_sim >= thresholds["pass_cosine_min"]
+                )
+                similarity_pct = round(max(0.0, min(100.0, (cosine_sim + 0.10) / 0.85 * 100.0)), 1)
+            except Exception as arc_err:
+                logger.warning("ArcFace ONNX gagal saat inferensi (%s), fallback ke FaceNet VGGFace2.", arc_err)
+                backend_id = "facenet"
+                fallback_used = True
+                thresholds = _get_face_backend_thresholds("facenet")
 
-        logger.info(f"Biometrik FaceNet Evaluasi: L2 Distance={l2_dist:.4f}, Cosine Similarity={cosine_sim:.4f}, Liveness={liveness_res['liveness_score']}%")
+        if backend_id == "facenet":
+            import torch
+            import torch.nn.functional as F
 
-        # Ambang Batas Standar FaceNet (Threshold Perbankan):
-        # Orang yang sama: L2 Distance <= 0.85 (Cosine >= 0.60)
-        THRESHOLD_DIST = 0.85
-        is_match = bool(l2_dist <= THRESHOLD_DIST and cosine_sim >= 0.60)
+            model, device = get_facenet_model()
+            ktp_aligned, ktp_ok = align_face_5pt(ktp_face, output_size=(160, 160))
+            selfie_aligned, selfie_ok = align_face_5pt(selfie_face, output_size=(160, 160))
+            face_aligned = bool(ktp_ok and selfie_ok)
 
-        # Konversi ke persentase skor kemiripan yang realistis
-        similarity_pct = round(max(0.0, min(100.0, (1.35 - l2_dist) / (1.35 - 0.50) * 100)), 1)
+            def extract_facenet_embedding(face_bgr: np.ndarray):
+                rgb = cv2.cvtColor(face_bgr, cv2.COLOR_BGR2RGB)
+                tensor = (torch.from_numpy(rgb).permute(2, 0, 1).float() - 127.5) / 128.0
+                input_batch = tensor.unsqueeze(0).to(device)
+                with torch.no_grad():
+                    raw_emb = model(input_batch)
+                    norm_emb = F.normalize(raw_emb, p=2, dim=1)
+                return norm_emb
+
+            emb_ktp = extract_facenet_embedding(ktp_aligned)
+            emb_selfie = extract_facenet_embedding(selfie_aligned)
+            l2_dist = float((emb_ktp - emb_selfie).norm().item())
+            cosine_sim = float(F.cosine_similarity(emb_ktp, emb_selfie).item())
+
+            is_match = bool(
+                l2_dist <= thresholds["pass_l2_max"]
+                and cosine_sim >= thresholds["pass_cosine_min"]
+            )
+            similarity_pct = round(max(0.0, min(100.0, (1.35 - l2_dist) / (1.35 - 0.50) * 100.0)), 1)
+
+        logger.info(
+            "Biometrik [%s | aligned=%s | fallback=%s]: L2=%.4f, Cosine=%.4f, Liveness=%s%%",
+            backend_id,
+            face_aligned,
+            fallback_used,
+            l2_dist,
+            cosine_sim,
+            liveness_res["liveness_score"],
+        )
 
         if is_match:
-            status_label = f"Wajah Cocok (Tingkat Kemiripan {similarity_pct}%)"
+            status_label = f"Wajah Cocok [{backend_id}] (Tingkat Kemiripan {similarity_pct}%)"
         else:
-            status_label = f"Wajah Tidak Cocok: Struktur biometrik wajah berbeda (Tingkat Kemiripan {similarity_pct}%)"
+            status_label = f"Wajah Tidak Cocok [{backend_id}]: Struktur biometrik wajah berbeda (Tingkat Kemiripan {similarity_pct}%)"
 
         return {
             "is_match": is_match,
             "similarity_score": similarity_pct,
             "l2_distance": round(l2_dist, 4),
             "cosine_similarity": round(cosine_sim, 4),
+            "biometric_backend": backend_id,
+            "biometric_fallback_used": fallback_used,
+            "face_aligned": face_aligned,
+            "match_l2_threshold": thresholds["pass_l2_max"],
+            "gray_zone_l2_threshold": thresholds["gray_zone_l2_min"],
             "status_label": status_label,
             "ktp_face_thumb": ktp_thumb,
             "selfie_face_thumb": selfie_thumb,
-            "liveness": liveness_res
+            "liveness": liveness_res,
         }
 
     except Exception as err:
-        logger.error(f"Gagal melakukan perbandingan biometrik FaceNet: {err}", exc_info=True)
+        logger.error(f"Gagal melakukan perbandingan biometrik ({backend_id}): {err}", exc_info=True)
         return {
             "is_match": False,
             "similarity_score": 0.0,
+            "biometric_backend": backend_id,
+            "biometric_fallback_used": fallback_used,
             "status_label": f"Gagal mengevaluasi biometrik: {str(err)}",
             "ktp_face_thumb": ktp_thumb,
-            "selfie_face_thumb": selfie_thumb
+            "selfie_face_thumb": selfie_thumb,
         }
 
 
@@ -1215,30 +1747,42 @@ def extract_ktp_entities(ocr_results: List[Tuple[Any, str, float]]) -> Dict[str,
                 extracted["agama"] = rel
                 break
 
-    # 8. Status Perkawinan
+    # 8. Status Perkawinan (hindari substring "KAWIN" di dalam "PERKAWINAN" & toleran OCR "BELUM KAWIN")
+    marital_tokens: List[str] = []
     for line in lines:
-        upper = line.upper()
-        if "BELUM KAWIN" in upper:
-            extracted["status_perkawinan"] = "BELUM KAWIN"
-            break
-        elif "CERAI HIDUP" in upper:
-            extracted["status_perkawinan"] = "CERAI HIDUP"
-            break
-        elif "CERAI MATI" in upper:
-            extracted["status_perkawinan"] = "CERAI MATI"
-            break
-        elif "KAWIN" in upper:
-            extracted["status_perkawinan"] = "KAWIN"
-            break
+        cleaned_marital = re.sub(
+            r'\bSTATUS\s*PERKAW[IL1]NAN\b|\bPERKAW[IL1]NAN\b|\bSTATUS\b',
+            ' ',
+            line.upper(),
+        )
+        cleaned_marital = re.sub(r'[^A-Z0-9\s]', ' ', cleaned_marital)
+        cleaned_marital = re.sub(r'\s+', ' ', cleaned_marital).strip()
+        if cleaned_marital:
+            marital_tokens.append(cleaned_marital)
+
+    marital_blob = " ".join(marital_tokens)
+    if re.search(r'\b(?:BEL[UA]M|BEL[UO]N|8EL[UA]M|BLM|ELUM|SEBELUM)\s*KAW[IL1]N\b|\bBELUMKAWIN\b', marital_blob):
+        extracted["status_perkawinan"] = "BELUM KAWIN"
+    elif re.search(r'\bCERA[IL1]\s*HIDUP\b|\bCERAIHIDUP\b', marital_blob):
+        extracted["status_perkawinan"] = "CERAI HIDUP"
+    elif re.search(r'\bCERA[IL1]\s*MAT[IL1]\b|\bCERAIMATI\b', marital_blob):
+        extracted["status_perkawinan"] = "CERAI MATI"
+    elif re.search(r'\bKAW[IL1]N\b', marital_blob):
+        extracted["status_perkawinan"] = "KAWIN"
 
     # 9. Pekerjaan
     for i, line in enumerate(lines):
         upper = line.upper()
         if "PEKERJAAN" in upper:
-            pek = line.split(":", 1)[1].strip() if ":" in line else upper.replace("PEKERJAAN", "").strip()
+            pek = line.split(":", 1)[1].strip() if ":" in line else re.sub(r'\bPEKERJAAN\b', '', upper).strip()
             if not pek and i + 1 < len(lines):
                 pek = lines[i + 1].strip()
-            clean_pek = re.sub(r'[^A-Z\s/]', '', pek.upper()).strip()
+            pek_upper = re.split(r'\bKEWARGANEGARAAN\b|\bBERLAKU\b', pek.upper())[0]
+            clean_pek = re.sub(r'[^A-Z\s/]', '', pek_upper)
+            clean_pek = re.sub(r'\s+', ' ', clean_pek).strip()
+            clean_pek = re.sub(r'\bPELAJAR\s*/?\s*MAHASISWA\b', 'PELAJAR/MAHASISWA', clean_pek)
+            clean_pek = re.sub(r'\bBELUM\s*/?\s*TIDAK\s*BEKERJA\b', 'BELUM/TIDAK BEKERJA', clean_pek)
+            clean_pek = re.sub(r'\bTNI\s*/?\s*POLRI\b', 'TNI/POLRI', clean_pek)
             if clean_pek:
                 extracted["pekerjaan"] = clean_pek
             break
@@ -1265,34 +1809,46 @@ def process_ktp(
 ) -> Dict[str, Any]:
     """
     Fungsi Utama Pemrosesan e-KYC KTP (Lokal, Auto-Crop, & Biometrik FaceNet):
-    1. Auto-Crop & Perspective Correction (Deskewing 4-Point Transform).
-    2. Ekstraksi OCR Lokal & Forensik Matematis NIK.
-    3. Verifikasi Biometrik Wajah 2-Faktor FaceNet (Pasfoto KTP vs Selfie Wajah Netral).
-    4. Bukti Uji Liveness Multi-Tahap (Netral, Kedip, Buka Mulut).
+    1. Auto-Crop & Perspective Correction (Deskewing 4-Point Transform) + Pre-Inference Quality Gate.
+    2. Ekstraksi OCR Lokal & Forensik Matematis NIK + Kemendagri.
+    3. Verifikasi Biometrik Wajah 2-Faktor FaceNet + Passive Liveness (Laplacian/YCrCb/2D FFT) + Active Liveness.
+    4. Deteksi Manipulasi ELA, Triaging Zona Abu-Abu (MANUAL_REVIEW), & Telemetry Latensi per Tahap.
     """
+    pipeline_t0 = time.perf_counter()
     try:
         # 1. Pra-pemrosesan citra dengan Auto-Crop & Pelurusan Sudut
+        t0 = time.perf_counter()
         deskewed_img, enhanced_gray, left_roi, is_deskewed = preprocess_image(image_path)
-        reader = get_ocr_reader()
+        deskew_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
-        # Baca area kiri KTP untuk mengabaikan pasfoto & tgl cetak
-        results = reader.readtext(left_roi, detail=1)
-        if len(results) < 4:
-            results = reader.readtext(enhanced_gray, detail=1)
-        if len(results) < 4:
-            results = reader.readtext(deskewed_img, detail=1)
+        # 1b. Pre-Inference Image Quality Gate (Blur, Glare, Exposure, Resolution)
+        t0 = time.perf_counter()
+        quality_gate = assess_ktp_image_quality(deskewed_img)
+        quality_gate_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
+        # 2. Ekstraksi Teks OCR via Provider Pattern (Default: Local EasyOCR CUDA)
+        t0 = time.perf_counter()
+        results, ocr_provider_id = extract_ktp_lines_with_provider(
+            reader_factory=get_ocr_reader,
+            left_roi=left_roi,
+            enhanced_gray=enhanced_gray,
+            deskewed_img=deskewed_img,
+        )
         extracted_data = extract_ktp_entities(results)
+        ocr_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         nik = extracted_data.get("nik") or ""
         nama = extracted_data.get("nama") or "TIDAK TERDETEKSI LENGKAP"
-        dob = extracted_data.get("tanggal_lahir") or ""
+        raw_extracted_dob = extracted_data.get("tanggal_lahir") or ""
+        dob = raw_extracted_dob
         alamat = extracted_data.get("alamat") or extracted_data.get("kabupaten_kota") or "-"
         kabupaten = extracted_data.get("kabupaten_kota") or "-"
         provinsi = extracted_data.get("provinsi") or "-"
         pekerjaan = extracted_data.get("pekerjaan") or "-"
         raw_lines = extracted_data.get("raw_lines") or []
 
+        # 3. Forensik Matematis NIK & Validasi Wilayah Kemendagri
+        t0 = time.perf_counter()
         forensic_result = validate_nik_forensic(
             nik=nik,
             tanggal_lahir_str=dob,
@@ -1310,10 +1866,19 @@ def process_ktp(
         else:
             nik_masked = nik if nik else "TIDAK TERBACA"
 
+        region_check = verify_region_consistency(
+            nik=nik,
+            provinsi_fisik=provinsi,
+            kabupaten_fisik=kabupaten,
+            alamat_fisik=alamat
+        )
+        nik_forensics_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
         # Buat thumbnail KTP hasil pelurusan (Deskewed) untuk pratinjau di UI
         deskewed_ktp_thumb = encode_image_to_base64(deskewed_img, max_size=320)
 
-        # 2. Verifikasi Biometrik Wajah FaceNet
+        # 4. Verifikasi Biometrik Wajah FaceNet + Passive Liveness (Laplacian + YCrCb + FFT Moire)
+        t0 = time.perf_counter()
         biometric_result = None
         has_selfie = bool(selfie_path and os.path.exists(selfie_path))
         if has_selfie:
@@ -1329,8 +1894,10 @@ def process_ktp(
                 "ktp_face_thumb": ktp_thumb,
                 "selfie_face_thumb": None
             }
+        biometric_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
-        # Ekstrak thumbnail & validasi sekuens anti-kloning 3-Tahap (Neutral, Blink, Mouth)
+        # 4b. Ekstrak thumbnail & validasi sekuens anti-kloning 3-Tahap (Neutral, Blink, Mouth)
+        t0 = time.perf_counter()
         selfie_blink_thumb = None
         b_img = None
         if selfie_blink_path and os.path.exists(selfie_blink_path):
@@ -1361,39 +1928,112 @@ def process_ktp(
                     biometric_result["liveness"]["is_live"] = False
                     biometric_result["liveness"]["verdict"] = active_seq_res["verdict"]
                     biometric_result["liveness"]["keterangan"] = active_seq_res["keterangan"]
+        liveness_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
-        # 3. Validasi Wilayah Kemendagri / Dukcapil (Fitur 3)
-        region_check = verify_region_consistency(
-            nik=nik,
-            provinsi_fisik=provinsi,
-            kabupaten_fisik=kabupaten,
-            alamat_fisik=alamat
-        )
-
-        # 4. Deteksi Forensik Manipulasi Digital Photoshop (Error Level Analysis - ELA)
+        # 5. Deteksi Forensik Manipulasi Digital Photoshop (Error Level Analysis - ELA)
+        t0 = time.perf_counter()
         ela_result = detect_image_tampering_ela(image_path)
+        ela_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
-        # Evaluasi Kelulusan e-KYC:
-        is_nik_valid = forensic_result["is_nik_valid"]
+        # 6. Evaluasi Kelulusan & Gray-Zone Triaging (APPROVED vs MANUAL_REVIEW vs REJECTED)
+        is_nik_valid = bool(forensic_result["is_nik_valid"])
         has_region_text = bool((provinsi and provinsi != "-") or (kabupaten and kabupaten != "-"))
         is_region_ok = (
             bool(region_check["is_region_consistent"])
             if has_region_text
             else bool(region_check["region_info"]["is_region_valid"])
         )
-        is_liveness_ok = bool(biometric_result.get("liveness", {}).get("is_live", True)) if has_selfie else True
+        liveness_info = biometric_result.get("liveness") or {}
+        is_liveness_ok = bool(liveness_info.get("is_live", True)) if has_selfie else True
         is_ela_clean = not ela_result.get("is_tampered", False)
+        biometric_match_ok = (biometric_result.get("is_match") is True) if has_selfie else True
 
-        if has_selfie:
-            is_overall_valid = (
-                is_nik_valid
-                and is_region_ok
-                and (biometric_result["is_match"] is True)
-                and is_liveness_ok
-                and is_ela_clean
-            )
+        nik_unreadable_due_to_quality = (
+            (not is_nik_valid)
+            and (len(re.sub(r"\D", "", str(nik))) != 16)
+            and (quality_gate["has_severe_glare"] or quality_gate["blur_severity"] == "HIGH" or quality_gate["is_overexposed"] or quality_gate["is_underexposed"])
+        )
+
+        hard_failures: List[str] = []
+        if not is_ela_clean:
+            hard_failures.append("ELA_TAMPERED")
+        if not is_nik_valid and not nik_unreadable_due_to_quality:
+            hard_failures.append("NIK_MISMATCH")
+        if not is_region_ok and not nik_unreadable_due_to_quality:
+            hard_failures.append("REGION_MISMATCH")
+        if has_selfie and not is_liveness_ok:
+            hard_failures.append("SPOOFING_DETECTED")
+        if has_selfie and not biometric_match_ok:
+            hard_failures.append("BIOMETRIC_MISMATCH")
+
+        review_reasons: List[str] = []
+        if not hard_failures:
+            if nik_unreadable_due_to_quality:
+                review_reasons.append(
+                    "NIK gagal terbaca utuh 16 digit akibat pantulan cahaya (glare), blur, atau pencahayaan KTP ekstrem."
+                )
+            if has_selfie:
+                l2_dist = float(biometric_result.get("l2_distance") or 0.0)
+                gray_thr = float(biometric_result.get("gray_zone_l2_threshold") or 0.62)
+                pass_thr = float(biometric_result.get("match_l2_threshold") or 0.85)
+                if biometric_match_ok and l2_dist > gray_thr:
+                    review_reasons.append(
+                        f"Jarak biometrik wajah berada di zona abu-abu (L2={l2_dist:.4f} > {gray_thr:.2f}, batas <= {pass_thr:.2f})."
+                    )
+                passive_score = float(liveness_info.get("liveness_score") or 98.0)
+                if is_liveness_ok and passive_score < 78.0:
+                    review_reasons.append(
+                        f"Skor tekstur passive liveness borderline ({passive_score:.1f}% < 78.0%)."
+                    )
+
+            if quality_gate["glare_severity"] in ("MODERATE", "HIGH"):
+                review_reasons.append(
+                    f"Terdeteksi pantulan cahaya (glare {quality_gate['glare_severity']}, rasio {quality_gate['glare_ratio']*100:.1f}%) pada laminasi KTP."
+                )
+            if quality_gate["is_blurry"]:
+                review_reasons.append(
+                    f"Foto KTP terdeteksi blur ({quality_gate['blur_severity']}, Laplacian={quality_gate['blur_laplacian_var']})."
+                )
+            if quality_gate["is_overexposed"] or quality_gate["is_underexposed"]:
+                review_reasons.append(
+                    f"Pencahayaan KTP tidak ideal (brightness={quality_gate['mean_brightness']})."
+                )
+            if quality_gate["is_low_resolution"]:
+                review_reasons.append(
+                    f"Resolusi foto KTP rendah ({quality_gate['width']}x{quality_gate['height']}px)."
+                )
+            if nama == "TIDAK TERDETEKSI LENGKAP" or not raw_extracted_dob:
+                review_reasons.append(
+                    "Sebagian teks identitas KTP (Nama atau Tanggal Lahir fisik) tidak terbaca utuh oleh OCR."
+                )
+
+        if hard_failures:
+            decision_tier = "REJECTED"
+            is_overall_valid = False
+        elif review_reasons:
+            decision_tier = "MANUAL_REVIEW"
+            is_overall_valid = False
         else:
-            is_overall_valid = is_nik_valid and is_region_ok and is_ela_clean
+            decision_tier = "APPROVED"
+            is_overall_valid = True
+
+        total_pipeline_ms = round((time.perf_counter() - pipeline_t0) * 1000.0, 2)
+        telemetry = {
+            "hardware": _get_hardware_telemetry(),
+            "ocr_provider": ocr_provider_id,
+            "biometric_backend": biometric_result.get("biometric_backend") if biometric_result else None,
+            "face_aligned": biometric_result.get("face_aligned") if biometric_result else None,
+            "stage_latency_ms": {
+                "deskew_ms": deskew_ms,
+                "quality_gate_ms": quality_gate_ms,
+                "ocr_ms": ocr_ms,
+                "nik_forensics_ms": nik_forensics_ms,
+                "biometric_ms": biometric_ms,
+                "liveness_ms": liveness_ms,
+                "ela_ms": ela_ms,
+                "total_pipeline_ms": total_pipeline_ms,
+            },
+        }
 
         return {
             "status": "SUCCESS",
@@ -1423,6 +2063,9 @@ def process_ktp(
                 "berlaku_hingga": extracted_data.get("berlaku_hingga") or "SEUMUR HIDUP"
             },
             "validasi_anti_fraud": {
+                "decision_tier": decision_tier,
+                "hard_failures": hard_failures,
+                "review_reasons": review_reasons,
                 "is_nik_valid": is_nik_valid,
                 "is_overall_valid": is_overall_valid,
                 "is_region_consistent": region_check["is_region_consistent"],
@@ -1433,10 +2076,12 @@ def process_ktp(
                 "tanggal_lahir_nik": forensic_result.get("tanggal_lahir_nik"),
                 "tanggal_lahir_fisik": dob,
                 "keterangan": forensic_result.get("keterangan"),
+                "quality_gate": quality_gate,
                 "liveness": biometric_result.get("liveness"),
                 "ela_forensik": ela_result
             },
-            "biometrik_wajah": biometric_result
+            "biometrik_wajah": biometric_result,
+            "telemetry": telemetry,
         }
 
     except Exception as e:

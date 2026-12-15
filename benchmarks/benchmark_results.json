@@ -1,0 +1,103 @@
+{
+  "dataset_type": "synthetic_calibration_suite",
+  "hardware": {
+    "device": "cuda",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 3050 6GB Laptop GPU"
+  },
+  "biometric_benchmarks": {
+    "arcface_onnx": {
+      "resolved_backend": "arcface_onnx",
+      "num_genuine_pairs": 10,
+      "num_impostor_pairs": 10,
+      "alignment_rate_pct": 70.0,
+      "latency": {
+        "mean_ms": 177.92,
+        "p50_ms": 171.24,
+        "p95_ms": 219.88,
+        "count": 20
+      },
+      "configured_cosine_threshold": 0.38,
+      "far_pct": 100.0,
+      "frr_pct": 0.0,
+      "tar_pct": 100.0,
+      "eer_pct": 0.0,
+      "eer_cosine_threshold": 0.756,
+      "genuine_cosine_mean": 0.9677,
+      "impostor_cosine_mean": 0.5767,
+      "cosine_margin": 0.3911
+    },
+    "facenet": {
+      "resolved_backend": "facenet",
+      "num_genuine_pairs": 10,
+      "num_impostor_pairs": 10,
+      "alignment_rate_pct": 70.0,
+      "latency": {
+        "mean_ms": 65.76,
+        "p50_ms": 63.87,
+        "p95_ms": 96.28,
+        "count": 20
+      },
+      "configured_cosine_threshold": 0.6,
+      "far_pct": 100.0,
+      "frr_pct": 0.0,
+      "tar_pct": 100.0,
+      "eer_pct": 0.0,
+      "eer_cosine_threshold": 0.776,
+      "genuine_cosine_mean": 0.9708,
+      "impostor_cosine_mean": 0.6848,
+      "cosine_margin": 0.286
+    }
+  },
+  "ocr_and_stage_benchmarks": {
+    "num_ktp_samples": 4,
+    "nik_exact_match_pct": 100.0,
+    "nik_cer_pct": 0.0,
+    "nama_cer_pct": 4.17,
+    "combined_ocr_cer_pct": 2.08,
+    "stage_latency_ms": {
+      "deskew_ms": {
+        "mean_ms": 44.4,
+        "p50_ms": 44.16,
+        "p95_ms": 59.2,
+        "count": 4
+      },
+      "quality_gate_ms": {
+        "mean_ms": 10.44,
+        "p50_ms": 11.28,
+        "p95_ms": 13.15,
+        "count": 4
+      },
+      "ocr_ms": {
+        "mean_ms": 572.76,
+        "p50_ms": 502.54,
+        "p95_ms": 817.22,
+        "count": 4
+      },
+      "nik_forensics_ms": {
+        "mean_ms": 0.13,
+        "p50_ms": 0.07,
+        "p95_ms": 0.29,
+        "count": 4
+      },
+      "passive_fft_liveness_ms": {
+        "mean_ms": 2.86,
+        "p50_ms": 2.79,
+        "p95_ms": 3.47,
+        "count": 4
+      },
+      "ela_ms": {
+        "mean_ms": 33.47,
+        "p50_ms": 33.71,
+        "p95_ms": 36.22,
+        "count": 4
+      },
+      "hermes_deterministic_ms": {
+        "mean_ms": 74.17,
+        "p50_ms": 12.14,
+        "p95_ms": 224.64,
+        "count": 4
+      }
+    }
+  }
+}

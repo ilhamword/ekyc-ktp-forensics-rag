@@ -42,6 +42,23 @@ def base64_to_rl_image(b64_str: Optional[str], width: float, height: float) -> O
         return None
 
 
+def generate_qr_base64(payload: str, box_size: int = 4) -> str:
+    """Menghasilkan QR Code PNG dalam format data URI base64 untuk KYC Pass & bukti publik."""
+    qr = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=box_size,
+        border=2,
+    )
+    qr.add_data(payload)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="#0f172a", back_color="white")
+    buf = io.BytesIO()
+    img.save(buf, kind="PNG")
+    encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/png;base64,{encoded}"
+
+
 def generate_qr_code(payload: str, size: float = 75) -> RLImage:
     """Menghasilkan QR Code dinamis untuk audit keabsahan verifikasi."""
     qr = qrcode.QRCode(
@@ -54,15 +71,19 @@ def generate_qr_code(payload: str, size: float = 75) -> RLImage:
     qr.make(fit=True)
     img = qr.make_image(fill_color="#0f172a", back_color="white")
     buf = io.BytesIO()
-    img.save(buf, format="PNG")
+    img.save(buf, kind="PNG")
     buf.seek(0)
     return RLImage(buf, width=size, height=size)
 
 
-def generate_audit_certificate_pdf(kyc_result: Dict[str, Any], request_id: str) -> bytes:
+def generate_audit_certificate_pdf(
+    kyc_result: Dict[str, Any],
+    request_id: str,
+    verify_url: Optional[str] = None,
+) -> bytes:
     """
     Menghasilkan file PDF Sertifikat Audit Resmi e-KYC.
-    Mengembalikan raw bytes PDF untuk di-download langsung oleh nasabah.
+    Mengembalikan raw bytes PDF untuk di-download langsung oleh pengguna.
     """
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
@@ -147,7 +168,7 @@ def generate_audit_certificate_pdf(kyc_result: Dict[str, Any], request_id: str) 
     # 1. HEADER LEMBAGA & SERTIFIKAT
     header_data = [
         [
-            Paragraph("<b>BANK NUSANTARA DIGITAL INDONESIA</b><br/><font size=7 color='#64748b'>Direktorat Kepatuhan & Keamanan Identitas Digital (Anti-Fraud Division)</font>", label_style),
+            Paragraph("<b>VERIFID INDONESIA | PUSAT KEPATUHAN e-KYC</b><br/><font size=7 color='#64748b'>Infrastruktur Verifikasi Identitas Digital &amp; Audit Biometrik</font>", label_style),
             Paragraph(f"<b>SERTIFIKAT AUDIT e-KYC</b><br/><font size=7 color='#64748b'>REF: {request_id}</font>", ParagraphStyle('RefStyle', fontName='Helvetica-Bold', fontSize=10, alignment=2, textColor=c_navy))
         ]
     ]
@@ -173,7 +194,7 @@ def generate_audit_certificate_pdf(kyc_result: Dict[str, Any], request_id: str) 
             Paragraph("<b>STATUS: LOLOS VERIFIKASI RESMI (APPROVED)</b>", ParagraphStyle('H2', fontName='Helvetica-Bold', fontSize=9, textColor=c_emerald, alignment=2))
         ],
         [
-            Paragraph(f"<font size=7.5 color='#475569'>Dokumen ini merupakan bukti sah bahwa identitas nasabah telah melalui verifikasi biometrik 2-faktor dan validasi data kependudukan Dukcapil.</font>", ParagraphStyle('H3', fontName='Helvetica', fontSize=7.5, leading=9)),
+            Paragraph(f"<font size=7.5 color='#475569'>Dokumen ini merupakan bukti sah bahwa identitas pemegang kredensial telah melalui verifikasi biometrik 2-faktor dan validasi data kependudukan Dukcapil.</font>", ParagraphStyle('H3', fontName='Helvetica', fontSize=7.5, leading=9)),
             Paragraph(f"<font size=7.5 color='#475569'>Waktu Audit: {now_wib}</font>", ParagraphStyle('H4', fontName='Helvetica', fontSize=7.5, leading=9, alignment=2))
         ]
     ]
@@ -278,31 +299,26 @@ def generate_audit_certificate_pdf(kyc_result: Dict[str, Any], request_id: str) 
     # 5. SECTION 3: INTEGRITAS SISTEM & KEABSAHAN DIGITAL
     elements.append(Paragraph("3. VALIDASI HUKUM & KEABSAHAN DIGITAL", section_header_style))
 
+    qr_target = verify_url or f"/verify/{request_id}"
     qr_payload = (
-        f"CERT_ID: {request_id}\n"
-        f"NAMA: {nama_display}\n"
-        f"NIK: {nik_display}\n"
-        f"WILAYAH: {wilayah_dukcapil}\n"
-        f"BIOMETRIC: {score_num}% MATCH\n"
-        f"STATUS: VERIFIED & APPROVED\n"
-        f"TIMESTAMP: {now_wib}\n"
-        f"ISSUER: Bank Nusantara e-KYC Compliance"
+        f"{qr_target}\n"
+        f"CERT_ID: {request_id} | NIK: {nik_display} | STATUS: APPROVED"
     )
     qr_img = generate_qr_code(qr_payload, size=75)
 
     legal_text = (
         "<b>PERNYATAAN KEABSAHAN SISTEM:</b><br/>"
-        "1. Sertifikat ini diterbitkan secara otomatis oleh mesin audit <i>VerifAI Local Engine v2.1</i> berdasarkan data biometrik waktu nyata.<br/>"
-        "2. Seluruh proses pengolahan data identitas tunduk pada Undang-Undang Perlindungan Data Pribadi (UU PDP No. 27 Tahun 2022).<br/>"
-        "3. Berkas digital asli terenkripsi secara kriptografis dan dapat diverifikasi validitasnya melalui pemindaian QR Code di samping.<br/>"
-        "4. Segala bentuk manipulasi terhadap sertifikat ini dapat dikenakan sanksi pidana pemalsuan dokumen perbankan."
+        "1. Sertifikat ini diterbitkan secara otomatis oleh mesin audit <i>VerifID Local Engine</i> berdasarkan data biometrik waktu nyata.<br/>"
+        "2. Seluruh proses pengolahan data identitas tunduk pada Undang-Undang Perlindungan Data Pribadi (UU PDP No. 27 Tahun 2022) dan POJK No. 8 Tahun 2023.<br/>"
+        "3. Keaslian sertifikat dan status KYC Pass dapat diverifikasi langsung melalui QR Code di samping pada tautan /verify/{ref_id}.<br/>"
+        "4. Segala bentuk pemalsuan data atau manipulasi sertifikat identitas merupakan pelanggaran hukum yang berlaku."
     )
 
     legal_data = [
         [
             qr_img,
             Paragraph(legal_text, ParagraphStyle('LegalP', fontName='Helvetica', fontSize=7.5, leading=10, textColor=c_dark)),
-            Paragraph("<b>STEMPEL AUDIT RESMI</b><br/><br/><font color='#047857'>[ VERIFIED ]</font><br/><font size=6 color='#64748b'>E-KYC SYSTEM<br/>BANK NUSANTARA</font>", ParagraphStyle('SealP', fontName='Helvetica-Bold', fontSize=8, alignment=1, textColor=c_navy))
+            Paragraph("<b>STEMPEL AUDIT RESMI</b><br/><br/><font color='#047857'>[ VERIFIED ]</font><br/><font size=6 color='#64748b'>VERIFID INDONESIA<br/>COMPLIANCE AUDIT</font>", ParagraphStyle('SealP', fontName='Helvetica-Bold', fontSize=8, alignment=1, textColor=c_navy))
         ]
     ]
     t_legal = Table(legal_data, colWidths=[80, 343, 100])
@@ -321,7 +337,7 @@ def generate_audit_certificate_pdf(kyc_result: Dict[str, Any], request_id: str) 
     elements.append(Spacer(1, 8))
     elements.append(HRFlowable(width="100%", thickness=0.5, color=c_slate, spaceBefore=2, spaceAfter=4))
     elements.append(Paragraph(
-        "<font size=6.5 color='#94a3b8'>Dokumen ini sah tanpa tanda tangan basah karena telah dibubuhi identifikasi digital kriptografis. Diterbitkan oleh Bank Nusantara Digital Tbk. Berlisensi & Diawasi oleh Otoritas Jasa Keuangan (OJK).</font>",
+        "<font size=6.5 color='#94a3b8'>Dokumen ini sah secara digital dan terhubung ke bukti verifikasi publik VerifID Indonesia sesuai standar kepatuhan POJK &amp; UU PDP No. 27 Tahun 2022.</font>",
         ParagraphStyle('Foot', alignment=1, fontName='Helvetica', fontSize=6.5)
     ))
 

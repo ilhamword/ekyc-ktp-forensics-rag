@@ -3,609 +3,1036 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portal Kepatuhan & Audit e-KYC (Admin / Reviewer)</title>
+  <title>{{ app_title or 'VerifID Indonesia | Portal Mitra &amp; Audit e-KYC' }}</title>
 
-  <!-- Google Fonts: Plus Jakarta Sans -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            sans: ['"Schibsted Grotesk"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
           }
         }
       }
     }
   </script>
-
-  <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/static/verifid-theme.css" />
+  <script src="https://unpkg.com/lucide@latest" defer></script>
 </head>
 
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col justify-between">
+<body class="bg-[#F6F7F5] text-[#111312] font-sans min-h-screen antialiased">
 
-  <!-- ================================================================= -->
-  <!-- TOP NAVIGATION BAR -->
-  <!-- ================================================================= -->
-  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      
-      <!-- Brand & Title -->
-      <div class="flex items-center space-x-3">
-        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/30">
-          <i data-lucide="shield-alert" class="w-5 h-5"></i>
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- MOBILE TOP BAR -->
+    <header class="lg:hidden bg-[#FFFFFF] text-[#111312] border-b border-[#E1E3DE] px-4 h-14 flex items-center justify-between sticky top-0 z-30">
+      <div class="flex items-center space-x-2.5">
+        <div class="w-7 h-7 rounded bg-[#0A5C48] flex items-center justify-center" aria-hidden="true">
+          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3.2v5.3c0 4.6-2.9 8.4-7 9.5-4.1-1.1-7-4.9-7-9.5V6.2L12 3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke="#5EEAD4" d="M9.5 12.2l1.8 1.8 3.6-4" />
+          </svg>
         </div>
-        <div>
-          <div class="flex items-center space-x-2">
-            <h1 class="text-base font-bold text-white leading-none">e-KYC Compliance Operations Center</h1>
-            <span class="text-[10px] font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-md">INTERNAL BANK</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-0.5">Portal Audit & Tinjauan Pencegahan Penipuan Identitas</p>
+        <span class="text-sm font-bold tracking-tight">VerifID Audit</span>
+      </div>
+      <button type="button" onclick="toggleMobileSidebar()" aria-label="Buka menu navigasi" class="p-2 text-[#4A4F4B] hover:text-[#111312]">
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <!-- MOBILE SIDEBAR BACKDROP -->
+    <div id="mobile-sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="hidden fixed inset-0 z-30 bg-[#111312]/30 lg:hidden"></div>
+
+    <!-- LEFT SIDEBAR (240px Light Architectural Rail) -->
+    <aside id="admin-sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-[240px] shrink-0 bg-[#FFFFFF] text-[#111312] border-r border-[#E1E3DE] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+      <div class="p-4 space-y-6 overflow-y-auto">
+        <!-- Brand Header -->
+        <div class="px-2 pt-1">
+          <a href="/" class="flex items-center space-x-3 min-w-0">
+            <div class="w-8 h-8 rounded-md bg-[#0A5C48] text-white flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3.2v5.3c0 4.6-2.9 8.4-7 9.5-4.1-1.1-7-4.9-7-9.5V6.2L12 3z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke="#5EEAD4" d="M9.5 12.2l1.8 1.8 3.6-4" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <span class="text-sm font-bold text-[#111312] block leading-tight truncate">VerifID Audit</span>
+              <span class="text-xs text-[#5F645F] block">Konsol Kepatuhan</span>
+            </div>
+          </a>
         </div>
+
+        <!-- Active Role Line -->
+        <div class="px-2 py-3 border-y border-[#E1E3DE] space-y-0.5">
+          <span class="text-[11px] text-[#5F645F] block">Peran Aktif</span>
+          <span id="rbac-role-badge" class="text-xs font-semibold text-[#0A5C48] block">Memuat...</span>
+        </div>
+
+        <!-- Sidebar Navigation with Left Accent Indicator -->
+        <nav class="space-y-1" aria-label="Menu konsol admin">
+          <button type="button" id="nav-btn-audit" onclick="switchAdminTab('audit')" class="w-full px-3 py-2.5 text-xs font-semibold flex items-center space-x-2.5 bg-[#E6F1ED]/70 text-[#064234] border-l-2 border-[#0A5C48] transition">
+            <i data-lucide="shield-check" class="w-4 h-4 text-[#0A5C48] shrink-0" aria-hidden="true"></i>
+            <span>Audit &amp; Kasus e-KYC</span>
+          </button>
+
+          <button type="button" id="nav-btn-analytics" onclick="switchAdminTab('analytics')" class="w-full px-3 py-2.5 text-xs font-semibold flex items-center space-x-2.5 text-[#4A4F4B] hover:text-[#111312] hover:bg-[#F6F7F5] border-l-2 border-transparent transition">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>Analitik Visual</span>
+          </button>
+
+          <button type="button" id="nav-btn-playground" onclick="switchAdminTab('playground')" class="w-full px-3 py-2.5 text-xs font-semibold flex items-center space-x-2.5 text-[#4A4F4B] hover:text-[#111312] hover:bg-[#F6F7F5] border-l-2 border-transparent transition">
+            <i data-lucide="webhook" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>API &amp; Webhook</span>
+          </button>
+
+          <button type="button" id="nav-btn-knowledge" onclick="switchAdminTab('knowledge')" class="w-full px-3 py-2.5 text-xs font-semibold flex items-center space-x-2.5 text-[#4A4F4B] hover:text-[#111312] hover:bg-[#F6F7F5] border-l-2 border-transparent transition">
+            <i data-lucide="book-open" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>Copilot &amp; Regulasi</span>
+          </button>
+
+          <button type="button" id="btn-manage-users" onclick="switchAdminTab('users')" class="hidden w-full px-3 py-2.5 text-xs font-semibold flex items-center space-x-2.5 text-[#4A4F4B] hover:text-[#111312] hover:bg-[#F6F7F5] border-l-2 border-transparent transition">
+            <i data-lucide="user-cog" class="w-4 h-4 text-[#0A5C48] shrink-0" aria-hidden="true"></i>
+            <span>Kelola Akun</span>
+          </button>
+        </nav>
       </div>
 
-      <!-- Quick Action Buttons -->
-      <div class="flex items-center space-x-2 sm:space-x-3">
-        <button type="button" onclick="openKnowledgeModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg border border-slate-700 transition flex items-center space-x-1.5">
-          <i data-lucide="book-open" class="w-3.5 h-3.5 text-amber-400"></i>
-          <span>Dokumen PDF (RAG)</span>
-        </button>
-        <button type="button" onclick="openWebhookModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg border border-slate-700 transition flex items-center space-x-1.5">
-          <i data-lucide="webhook" class="w-3.5 h-3.5 text-blue-400"></i>
-          <span>Log Webhook</span>
-        </button>
-        <a href="/api/admin/export-csv" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center space-x-1.5">
-          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-          <span>Ekspor CSV</span>
+      <!-- Bottom Sidebar Utilities -->
+      <div class="p-4 border-t border-[#E1E3DE] space-y-3 text-xs">
+        <div class="flex items-center space-x-2 px-1 text-xs text-[#4A4F4B]">
+          <span class="w-2 h-2 rounded-full bg-[#0A5C48] shrink-0" aria-hidden="true"></span>
+          <span id="db-engine-badge" class="truncate font-mono text-[11px]">Layanan Aktif</span>
+        </div>
+        <a href="/api/admin/export-csv" class="w-full py-2.5 px-3 rounded-md bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold flex items-center justify-center space-x-1.5 transition">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span>Ekspor CSV Audit</span>
         </a>
-        <button type="button" onclick="loadDashboardData()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center space-x-1.5">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-          <span>Perbarui</span>
-        </button>
-        <a href="/api/auth/logout" class="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-bold rounded-lg transition flex items-center space-x-1.5">
-          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-          <span>Keluar</span>
-        </a>
+        <div class="flex items-center justify-between gap-2 pt-1 text-xs">
+          <a href="/" class="text-[#4A4F4B] hover:text-[#111312] font-medium transition">Portal User</a>
+          <a href="/api/auth/logout" class="text-[#931D2D] hover:underline font-semibold transition">Keluar</a>
+        </div>
       </div>
+    </aside>
 
-    </div>
-  </header>
+    <!-- MAIN CONSOLE CONTENT -->
+    <div class="flex-1 flex flex-col min-w-0">
 
-  <!-- ================================================================= -->
-  <!-- MAIN DASHBOARD CONTENT -->
-  <!-- ================================================================= -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6 flex-1">
-    
-    <!-- Title & Status Banner -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Ringkasan Aktivitas Audit e-KYC</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Pemantauan transaksi verifikasi identitas real-time berstandar kepatuhan OJK & BI.</p>
-      </div>
-      <div class="flex items-center space-x-2 text-xs text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span class="font-semibold text-slate-800">Database & AI:</span>
-        <span id="db-engine-badge" class="font-mono text-emerald-700 font-bold">MySQL (ekyc_bank_db) Active</span>
-      </div>
-    </div>
-
-    <!-- METRICS CARDS GRID -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      
-      <!-- Card 1: Total Verifikasi -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Pengajuan</span>
-          <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-            <i data-lucide="users" class="w-4 h-4"></i>
-          </div>
-        </div>
-        <div class="flex items-baseline space-x-2">
-          <span id="metric-total" class="text-2xl font-extrabold text-slate-900 font-mono">0</span>
-          <span class="text-xs text-slate-500">sesi</span>
-        </div>
-        <p class="text-[11px] text-slate-500">Seluruh pengajuan verifikasi yang tercatat</p>
-      </div>
-
-      <!-- Card 2: Approved / Approval Rate -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Lolos Verifikasi</span>
-          <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <i data-lucide="check-circle" class="w-4 h-4"></i>
-          </div>
-        </div>
-        <div class="flex items-baseline space-x-2">
-          <span id="metric-approved" class="text-2xl font-extrabold text-emerald-700 font-mono">0</span>
-          <span id="metric-rate" class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">0% Rate</span>
-        </div>
-        <p class="text-[11px] text-slate-500">Identitas sinkron dan biometrik cocok</p>
-      </div>
-
-      <!-- Card 3: Fraud Attempt Blocked -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-rose-600 uppercase tracking-wider">Kecurangan Dicegah</span>
-          <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
-            <i data-lucide="shield-x" class="w-4 h-4"></i>
-          </div>
-        </div>
-        <div class="flex items-baseline space-x-2">
-          <span id="metric-fraud" class="text-2xl font-extrabold text-rose-700 font-mono">0</span>
-          <span class="text-xs text-rose-600 font-semibold">Percobaan Diblokir</span>
-        </div>
-        <p class="text-[11px] text-slate-500">KTP orang lain atau NIK tidak sinkron</p>
-      </div>
-
-      <!-- Card 4: Average Latency -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Kecepatan Audit</span>
-          <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-            <i data-lucide="zap" class="w-4 h-4"></i>
-          </div>
-        </div>
-        <div class="flex items-baseline space-x-2">
-          <span id="metric-latency" class="text-2xl font-extrabold text-slate-900 font-mono">0</span>
-          <span class="text-xs text-slate-500">ms / transaksi</span>
-        </div>
-        <p class="text-[11px] text-slate-500">Inferensi AI & biometrik lokal</p>
-      </div>
-
-    </div>
-
-    <!-- AUDIT TRAIL LOG TABLE SECTION -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-      
-      <!-- Table Header & Filter Bar -->
-      <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <!-- TOP SUBHEADER -->
+      <div class="bg-[#FFFFFF] border-b border-[#E1E3DE] px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="text-sm font-bold text-slate-900">Catatan Audit Forensik & Verifikasi Masuk</h3>
-          <p class="text-xs text-slate-500">Riwayat transaksi nasabah beserta bukti perbandingan biometrik.</p>
+          <h1 id="console-page-title" class="text-lg sm:text-xl font-bold text-[#111312] tracking-tight">Audit &amp; Tinjauan Kasus e-KYC</h1>
+          <p id="console-page-subtitle" class="text-xs text-[#5F645F] mt-0.5">Pemantauan verifikasi identitas, diagnosa Hermes 3B, callback webhook HMAC, dan kepatuhan POJK.</p>
         </div>
-        
-        <!-- Search & Filter Controls -->
-        <div class="flex items-center space-x-2 w-full sm:w-auto">
-          <div class="relative flex-1 sm:w-64">
-            <input type="text" id="filter-search" oninput="applyFilters()" placeholder="Cari nama atau NIK..." class="w-full text-xs pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
-            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5"></i>
+        <button type="button" onclick="loadDashboardData()" class="px-3.5 py-2 min-h-[38px] bg-[#FFFFFF] hover:bg-[#ECEEE9] text-[#111312] text-xs font-semibold rounded-md border border-[#D1D5CE] inline-flex items-center space-x-1.5 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span>Segarkan Data</span>
+        </button>
+      </div>
+
+      <main class="flex-1 p-4 sm:p-8 space-y-6 max-w-7xl w-full mx-auto">
+
+        <!-- ======================================================= -->
+        <!-- TAB 1: AUDIT & KASUS E-KYC (KPI LEDGER + TABEL 5 KOLOM) -->
+        <!-- ======================================================= -->
+        <section id="view-audit" class="space-y-6">
+          <!-- Single Flat KPI Strip Divided by Hairlines -->
+          <div class="bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E1E3DE]">
+            <div class="p-5 space-y-1.5">
+              <span class="text-xs font-medium text-[#5F645F] block">Total Pengajuan</span>
+              <div class="flex items-baseline justify-between gap-2">
+                <span id="metric-total" class="text-2xl font-bold text-[#111312] font-mono tabular-nums">0</span>
+                <span id="metric-manual-review" class="text-xs font-semibold text-[#7A4B00]">0 Manual Review</span>
+              </div>
+            </div>
+
+            <div class="p-5 space-y-1.5">
+              <span class="text-xs font-medium text-[#5F645F] block">Lolos Verifikasi</span>
+              <div class="flex items-baseline justify-between gap-2">
+                <span id="metric-approved" class="text-2xl font-bold text-[#064234] font-mono tabular-nums">0</span>
+                <span id="metric-rate" class="text-xs font-semibold text-[#064234]">0% Rate</span>
+              </div>
+            </div>
+
+            <div class="p-5 space-y-1.5">
+              <span class="text-xs font-medium text-[#5F645F] block">Kecurangan Dicegah</span>
+              <div class="flex items-baseline justify-between gap-2">
+                <span id="metric-fraud" class="text-2xl font-bold text-[#931D2D] font-mono tabular-nums">0</span>
+                <span class="text-xs font-semibold text-[#931D2D]">Diblokir</span>
+              </div>
+            </div>
+
+            <div class="p-5 space-y-1.5">
+              <span class="text-xs font-medium text-[#5F645F] block">Latensi Rata-rata</span>
+              <div class="flex items-baseline space-x-1.5">
+                <span id="metric-latency" class="text-2xl font-bold text-[#111312] font-mono tabular-nums">0</span>
+                <span class="text-xs text-[#5F645F] font-mono">ms</span>
+              </div>
+            </div>
           </div>
-          <select id="filter-status" onchange="applyFilters()" class="text-xs py-2 px-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-slate-700">
-            <option value="ALL">Semua Status</option>
-            <option value="APPROVED">Disetujui (Approved)</option>
-            <option value="REJECTED">Ditolak (Rejected)</option>
-          </select>
-        </div>
-      </div>
 
-      <!-- Table Container -->
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
-              <th class="py-3 px-4">Waktu / Ref ID</th>
-              <th class="py-3 px-4">Foto Wajah (KTP & 3-Tahap Liveness)</th>
-              <th class="py-3 px-4">Data Nasabah</th>
-              <th class="py-3 px-4">Wilayah Dukcapil</th>
-              <th class="py-3 px-4">Skor Wajah</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-center">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="audit-table-body" class="divide-y divide-slate-100 text-slate-700">
-            <!-- Row Placeholder (Populated via JS) -->
-            <tr>
-              <td colspan="7" class="py-8 text-center text-slate-400">
-                <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
-                <p>Belum ada transaksi verifikasi yang tercatat di sesi ini.</p>
-                <p class="text-[11px] mt-1 text-slate-400">Silakan lakukan pengujian di halaman formulir nasabah.</p>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+          <!-- 5-Column Audit Table Sheet -->
+          <div class="bg-[#FFFFFF] rounded-lg border border-[#E1E3DE] overflow-hidden">
+            <div class="px-5 py-4 border-b border-[#E1E3DE] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-bold text-[#111312]">Log Audit Verifikasi &amp; Forensik</h2>
+                <p class="text-xs text-[#5F645F]">Pilih Inspeksi pada baris kasus untuk membuka drawer bukti dan diagnosa Hermes 3B.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="relative">
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-[#5F645F] absolute left-2.5 top-2.5" aria-hidden="true"></i>
+                  <input type="text" id="filter-search" onkeyup="applyFilters()" aria-label="Cari nama, NIK, atau ID referensi" placeholder="Cari nama, NIK, Ref..." class="pl-8 pr-3 py-2 text-xs bg-[#F6F7F5] border border-[#D1D5CE] rounded-md focus:bg-white focus:border-[#0A5C48] w-48" />
+                </div>
+                <select id="filter-status" onchange="applyFilters()" aria-label="Filter status verifikasi" class="text-xs bg-white border border-[#D1D5CE] rounded-md px-3 py-2 font-medium text-[#111312] focus:border-[#0A5C48]">
+                  <option value="ALL">Semua Status</option>
+                  <option value="APPROVED">Disetujui (Approved)</option>
+                  <option value="MANUAL_REVIEW">Manual Review (HITL)</option>
+                  <option value="REJECTED">Ditolak (Rejected)</option>
+                </select>
+              </div>
+            </div>
 
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-[#ECEEE9]/70 border-b border-[#E1E3DE] text-xs font-semibold text-[#4A4F4B]">
+                    <th class="py-3 px-4">Waktu &amp; Ref ID</th>
+                    <th class="py-3 px-4">Bukti Wajah</th>
+                    <th class="py-3 px-4">Identitas &amp; Wilayah</th>
+                    <th class="py-3 px-4">Skor &amp; Status</th>
+                    <th class="py-3 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-table-body" class="divide-y divide-[#E1E3DE] text-xs">
+                  <tr>
+                    <td colspan="5" class="py-10 text-center text-[#5F645F]">Memuat data audit e-KYC...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 2: ANALITIK VISUAL (DONUT SVG & DISTRIBUSI LATENSI) -->
+        <!-- ======================================================= -->
+        <section id="view-analytics" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Decision Distribution Donut Sheet -->
+            <div class="lg:col-span-5 bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg p-6 space-y-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-sm font-bold text-[#111312]">Distribusi Keputusan e-KYC</h2>
+                  <p class="text-xs text-[#5F645F]">Dihitung real-time dari ledger MySQL / SQLite.</p>
+                </div>
+                <span class="text-xs font-mono text-[#0A5C48] font-semibold">Live</span>
+              </div>
+
+              <div class="flex flex-col sm:flex-row items-center gap-6 py-2">
+                <svg id="analytics-donut-svg" class="w-36 h-36 shrink-0 -rotate-90" viewBox="0 0 120 120" aria-label="Grafik distribusi status verifikasi">
+                  <circle cx="60" cy="60" r="46" fill="none" stroke="#ECEEE9" stroke-width="14" />
+                  <circle id="donut-arc-approved" cx="60" cy="60" r="46" fill="none" stroke="#0A5C48" stroke-width="14" stroke-dasharray="0 289" stroke-dashoffset="0" />
+                  <circle id="donut-arc-review" cx="60" cy="60" r="46" fill="none" stroke="#B45309" stroke-width="14" stroke-dasharray="0 289" stroke-dashoffset="0" />
+                  <circle id="donut-arc-rejected" cx="60" cy="60" r="46" fill="none" stroke="#B91C1C" stroke-width="14" stroke-dasharray="0 289" stroke-dashoffset="0" />
+                </svg>
+
+                <dl class="flex-1 w-full divide-y divide-[#E1E3DE] border-y border-[#E1E3DE] text-xs">
+                  <div class="py-2.5 flex items-center justify-between">
+                    <dt class="font-semibold text-[#064234] flex items-center space-x-2">
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#0A5C48]"></span>
+                      <span>APPROVED</span>
+                    </dt>
+                    <dd id="ana-count-approved" class="font-mono font-bold text-[#111312] tabular-nums">0</dd>
+                  </div>
+                  <div class="py-2.5 flex items-center justify-between">
+                    <dt class="font-semibold text-[#7A4B00] flex items-center space-x-2">
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#B45309]"></span>
+                      <span>MANUAL_REVIEW</span>
+                    </dt>
+                    <dd id="ana-count-review" class="font-mono font-bold text-[#111312] tabular-nums">0</dd>
+                  </div>
+                  <div class="py-2.5 flex items-center justify-between">
+                    <dt class="font-semibold text-[#931D2D] flex items-center space-x-2">
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#B91C1C]"></span>
+                      <span>REJECTED</span>
+                    </dt>
+                    <dd id="ana-count-rejected" class="font-mono font-bold text-[#111312] tabular-nums">0</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <!-- Biometric Score & Latency Bar Sheet -->
+            <div class="lg:col-span-7 bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg p-6 space-y-5">
+              <div>
+                <h2 class="text-sm font-bold text-[#111312]">Distribusi Skor Biometrik &amp; Latensi Pipeline</h2>
+                <p class="text-xs text-[#5F645F]">Sebaran kemiripan wajah serta kecepatan inferensi per sesi.</p>
+              </div>
+
+              <div class="space-y-3 text-xs">
+                <div class="space-y-1">
+                  <div class="flex justify-between font-medium">
+                    <span class="text-[#111312]">Tinggi (&gt;= 85% Match)</span>
+                    <span id="ana-bio-high-label" class="font-mono text-[#064234] tabular-nums">0 sesi</span>
+                  </div>
+                  <div class="h-2 w-full rounded-full bg-[#ECEEE9] overflow-hidden">
+                    <div id="ana-bio-high-bar" class="h-full bg-[#0A5C48] transition-all duration-300" style="width: 0%"></div>
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="flex justify-between font-medium">
+                    <span class="text-[#111312]">Zona Abu-Abu (70% - 84.9%)</span>
+                    <span id="ana-bio-mid-label" class="font-mono text-[#7A4B00] tabular-nums">0 sesi</span>
+                  </div>
+                  <div class="h-2 w-full rounded-full bg-[#ECEEE9] overflow-hidden">
+                    <div id="ana-bio-mid-bar" class="h-full bg-[#B45309] transition-all duration-300" style="width: 0%"></div>
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="flex justify-between font-medium">
+                    <span class="text-[#111312]">Rendah (&lt; 70% / Anomali)</span>
+                    <span id="ana-bio-low-label" class="font-mono text-[#931D2D] tabular-nums">0 sesi</span>
+                  </div>
+                  <div class="h-2 w-full rounded-full bg-[#ECEEE9] overflow-hidden">
+                    <div id="ana-bio-low-bar" class="h-full bg-[#B91C1C] transition-all duration-300" style="width: 0%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 divide-x divide-[#E1E3DE] pt-3 border-t border-[#E1E3DE] text-xs">
+                <div class="pr-3">
+                  <span class="text-[#5F645F] block">Latensi Tercepat</span>
+                  <span id="ana-lat-min" class="font-mono font-bold text-sm text-[#111312] tabular-nums mt-0.5 block">0 ms</span>
+                </div>
+                <div class="px-3">
+                  <span class="text-[#5F645F] block">Rata-rata</span>
+                  <span id="ana-lat-avg" class="font-mono font-bold text-sm text-[#111312] tabular-nums mt-0.5 block">0 ms</span>
+                </div>
+                <div class="pl-3">
+                  <span class="text-[#5F645F] block">Latensi Tertinggi</span>
+                  <span id="ana-lat-max" class="font-mono font-bold text-sm text-[#111312] tabular-nums mt-0.5 block">0 ms</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daylight Technical Providers Matrix (Zero Black Terminal Boxes) -->
+          <div class="bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg overflow-hidden divide-y divide-[#E1E3DE]">
+            <div class="px-6 py-4 flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-[#111312]">Konfigurasi Engine AI/ML &amp; Hybrid Providers</h3>
+                <p class="text-xs text-[#5F645F]">Status langsung dari <span class="font-mono text-[#111312]">/api/admin/providers/status</span>.</p>
+              </div>
+              <span class="text-xs font-mono font-semibold text-[#064234]">ONLINE</span>
+            </div>
+            <div id="analytics-providers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E1E3DE] text-xs font-mono">
+              <div class="p-4 text-[#5F645F]">Memuat provider...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 3: API & WEBHOOK PLAYGROUND                         -->
+        <!-- ======================================================= -->
+        <section id="view-playground" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Left: Live Webhook Configuration & Delivery Logs -->
+            <div class="lg:col-span-6 bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg overflow-hidden">
+              <div class="px-5 py-4 border-b border-[#E1E3DE] flex items-center justify-between gap-2">
+                <div>
+                  <h2 id="modal-webhook-title" class="font-bold text-sm text-[#111312]">Log Webhook Integrasi Mitra</h2>
+                  <p class="text-xs text-[#5F645F]">Callback HMAC-SHA256 status KYC Pass ke sistem eksternal</p>
+                </div>
+                <span id="webhook-active-type-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded bg-[#ECEEE9] text-[#111312]">
+                  Simulator Internal
+                </span>
+              </div>
+
+              <div class="p-5 space-y-4 text-xs border-b border-[#E1E3DE]">
+                <label for="input-webhook-url" class="font-bold text-[#111312] block">Target Webhook Endpoint</label>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <input type="text" id="input-webhook-url" value="http://127.0.0.1:8000/api/webhook/core-banking-simulator" class="flex-1 px-3 py-2 bg-white border border-[#D1D5CE] rounded-md text-xs font-mono text-[#111312] focus:border-[#0A5C48]" placeholder="https://webhook.site/xxxx atau simulator internal" />
+                  <button type="button" onclick="saveAndTestWebhook()" id="btn-save-webhook" class="px-4 py-2 min-h-[38px] bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold rounded-md text-xs transition inline-flex items-center justify-center space-x-1.5 shrink-0">
+                    <i data-lucide="send" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                    <span>Simpan &amp; Test</span>
+                  </button>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-[#5F645F]">Header signature: <span class="font-mono text-[#111312]">X-eKYC-Signature</span></span>
+                  <button type="button" onclick="resetWebhookToSimulator()" class="font-semibold text-[#0A5C48] hover:underline">Reset Simulator</button>
+                </div>
+                <div id="webhook-test-feedback" class="hidden text-xs font-semibold"></div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-[#ECEEE9]/70 border-b border-[#E1E3DE] text-xs font-semibold text-[#4A4F4B]">
+                      <th class="p-3">Ref ID</th>
+                      <th class="p-3">Event</th>
+                      <th class="p-3">HTTP</th>
+                      <th class="p-3">Waktu</th>
+                    </tr>
+                  </thead>
+                  <tbody id="webhook-logs-body" class="divide-y divide-[#E1E3DE] text-xs">
+                    <tr><td colspan="4" class="p-4 text-center text-[#5F645F]">Memuat riwayat webhook...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Right: Daylight REST API Playground Sheet -->
+            <div class="lg:col-span-6 bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg overflow-hidden divide-y divide-[#E1E3DE]">
+              <div class="px-5 py-3.5 flex items-center justify-between gap-2">
+                <div class="flex items-center space-x-2 text-xs font-mono">
+                  <span class="px-2 py-0.5 rounded bg-[#E6F1ED] text-[#064234] font-bold">REST API</span>
+                  <span class="text-[#111312]">/api/v1/verify-ktp</span>
+                </div>
+                <div class="flex items-center space-x-1 text-xs font-mono">
+                  <button type="button" id="pg-btn-curl" onclick="setPlaygroundLang('curl')" class="px-2.5 py-1 rounded font-semibold bg-[#0A5C48] text-white">cURL</button>
+                  <button type="button" id="pg-btn-python" onclick="setPlaygroundLang('python')" class="px-2.5 py-1 rounded font-semibold text-[#4A4F4B] hover:text-[#111312]">Python</button>
+                </div>
+              </div>
+              <pre id="playground-code-preview" class="p-5 bg-[#F6F7F5] text-xs font-mono text-[#111312] overflow-x-auto leading-relaxed"></pre>
+              <div class="px-5 py-3 flex items-center justify-between text-xs font-mono text-[#5F645F]">
+                <span>Auth: Bearer JWT atau Entra ID RS256</span>
+                <button type="button" onclick="copyPlaygroundSnippet()" class="text-[#0A5C48] hover:underline font-semibold">Salin Snippet</button>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 4: COPILOT REGULASI POJK/UU PDP & KNOWLEDGE BASE    -->
+        <!-- ======================================================= -->
+        <section id="view-knowledge" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <div class="lg:col-span-5 bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg p-6 space-y-5">
+              <div class="space-y-1.5">
+                <h2 id="modal-knowledge-title" class="text-sm font-bold text-[#111312]">Copilot Regulasi POJK &amp; UU PDP</h2>
+                <p class="text-xs text-[#4A4F4B] leading-relaxed">Konsultasikan pasal OJK, ambang batas forensik, atau statistik audit secara Zero-PII melalui indeks FAISS dan <span class="font-mono text-[#111312]">hermes3:3b</span>.</p>
+              </div>
+
+              <div class="space-y-2 border-t border-[#E1E3DE] pt-4">
+                <span class="text-xs font-semibold text-[#5F645F] block">Pertanyaan Cepat</span>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="openCopilotAndAsk('Tampilkan statistik e-KYC hari ini')" class="px-3 py-1.5 rounded-md bg-[#F6F7F5] hover:bg-[#ECEEE9] border border-[#E1E3DE] text-xs font-semibold text-[#111312] transition">
+                    Statistik Hari Ini
+                  </button>
+                  <button type="button" onclick="openCopilotAndAsk('Apa dasar regulasi POJK terkait Active Liveness dan biometrik?')" class="px-3 py-1.5 rounded-md bg-[#F6F7F5] hover:bg-[#ECEEE9] border border-[#E1E3DE] text-xs font-semibold text-[#111312] transition">
+                    POJK Biometrik
+                  </button>
+                  <button type="button" onclick="openCopilotAndAsk('Bagaimana SOP penanganan kasus KTP gagal atau dicurigai editan ELA?')" class="px-3 py-1.5 rounded-md bg-[#F6F7F5] hover:bg-[#ECEEE9] border border-[#E1E3DE] text-xs font-semibold text-[#111312] transition">
+                    SOP Anti-Spoofing
+                  </button>
+                </div>
+              </div>
+
+              <button type="button" onclick="if(!isCopilotOpen) toggleCopilotWidget();" class="w-full py-2.5 min-h-[42px] px-4 rounded-md bg-[#0A5C48] hover:bg-[#074737] text-white text-xs font-semibold inline-flex items-center justify-center space-x-2 transition">
+                <i data-lucide="message-square" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Buka Jendela Chat Copilot RAG</span>
+              </button>
+            </div>
+
+            <div class="lg:col-span-7 bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg overflow-hidden">
+              <div class="px-5 py-4 border-b border-[#E1E3DE]">
+                <h3 class="text-sm font-bold text-[#111312]">Dokumen Basis Pengetahuan Terindeks</h3>
+                <p class="text-xs text-[#5F645F]">Unggah file PDF atau Markdown baru ke indeks vektor FAISS.</p>
+              </div>
+
+              <div class="p-5 border-b border-[#E1E3DE] bg-[#F6F7F5]/60">
+                <form id="form-upload-knowledge" onsubmit="handleKnowledgeUpload(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <input type="file" id="knowledge-file-input" accept=".pdf,.md,.txt" required class="text-xs text-[#4A4F4B] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#D1D5CE] file:text-xs file:font-semibold file:bg-white file:text-[#111312] flex-1" />
+                  <button type="submit" id="btn-upload-kb" class="px-4 py-2 bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold rounded-md text-xs transition inline-flex items-center justify-center space-x-1.5 shrink-0">
+                    <i data-lucide="upload" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                    <span>Unggah Dokumen</span>
+                  </button>
+                </form>
+                <div id="kb-upload-status" class="hidden text-xs font-semibold mt-2"></div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-[#ECEEE9]/70 border-b border-[#E1E3DE] text-xs font-semibold text-[#4A4F4B]">
+                      <th class="p-3">Nama Berkas</th>
+                      <th class="p-3">Format</th>
+                      <th class="p-3">Ukuran</th>
+                      <th class="p-3">Chunks</th>
+                      <th class="p-3 text-right">Berkas</th>
+                    </tr>
+                  </thead>
+                  <tbody id="knowledge-files-body" class="divide-y divide-[#E1E3DE] text-xs">
+                    <tr><td colspan="5" class="p-4 text-center text-[#5F645F]">Memuat daftar dokumen...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 5: KELOLA AKUN RBAC (SYSTEM ADMIN ONLY)             -->
+        <!-- ======================================================= -->
+        <section id="view-users" class="hidden space-y-6">
+          <div class="bg-[#FFFFFF] border border-[#E1E3DE] rounded-lg overflow-hidden">
+            <div class="px-5 py-4 border-b border-[#E1E3DE]">
+              <h2 id="modal-users-title" class="text-sm font-bold text-[#111312]">Manajemen Akun &amp; Role RBAC</h2>
+              <p class="text-xs text-[#5F645F]">Promosikan pengguna terdaftar menjadi Reviewer/Pejabat Kepatuhan atau nonaktifkan akses.</p>
+            </div>
+
+            <div class="p-5 space-y-6 text-xs">
+              <div id="users-modal-alert" class="hidden p-3 rounded-md text-xs font-medium"></div>
+
+              <div class="space-y-3">
+                <h3 class="font-bold text-[#111312]">Pengguna Terdaftar (Database)</h3>
+                <div class="border-y border-[#E1E3DE] overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-[#ECEEE9]/70 border-b border-[#E1E3DE] text-xs font-semibold text-[#4A4F4B]">
+                        <th class="p-3">Username</th>
+                        <th class="p-3">Nama Lengkap</th>
+                        <th class="p-3">NIK Terdaftar</th>
+                        <th class="p-3">Peran (Role)</th>
+                        <th class="p-3">Status</th>
+                        <th class="p-3 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="registered-users-body" class="divide-y divide-[#E1E3DE] text-xs">
+                      <tr><td colspan="6" class="p-4 text-center text-[#5F645F]">Memuat daftar akun...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <h3 class="font-bold text-[#111312]">Akun Bawaan Sistem (.env)</h3>
+                <div id="system-users-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E1E3DE] border-y border-[#E1E3DE] text-xs"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <footer class="bg-[#FFFFFF] border-t border-[#E1E3DE] py-4 px-4 sm:px-8 text-xs text-[#5F645F] flex flex-col sm:flex-row items-center justify-between gap-2">
+        <span>&copy; 2026 VerifID Indonesia. Pusat Audit Kepatuhan &amp; Anti-Fraud e-KYC.</span>
+        <span class="font-mono">POJK 8/2023 &bull; UU PDP 27/2022</span>
+      </footer>
     </div>
 
-  </main>
+  </div>
 
-  <!-- ================================================================= -->
-  <!-- MODAL DETAIL AUDIT FORENSIK -->
-  <!-- ================================================================= -->
-  <div id="modal-detail" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white max-w-xl w-full rounded-2xl shadow-2xl border border-slate-200 overflow-hidden space-y-4">
-      
-      <!-- Modal Header -->
-      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+  <!-- RIGHT SLIDE-OVER DRAWER (INSPEKSI KASUS + HERMES 3B TRACE LOG) -->
+  <div id="modal-detail" class="hidden fixed inset-0 z-50 bg-[#111312]/30 transition-opacity" role="dialog" aria-modal="true" aria-labelledby="modal-detail-title" onclick="if(event.target === this) closeDetailModal()">
+    <aside id="detail-drawer-panel" class="fixed top-0 right-0 h-full w-full max-w-2xl bg-[#FFFFFF] border-l border-[#E1E3DE] flex flex-col transform translate-x-full transition-transform duration-300 ease-out">
+
+      <div class="px-6 py-4 bg-[#FFFFFF] border-b border-[#E1E3DE] flex items-center justify-between shrink-0">
         <div>
-          <h3 class="text-sm font-bold text-slate-900">Rincian Dokumen & Audit Forensik</h3>
-          <p id="modal-ref-id" class="text-xs text-slate-500 font-mono">REF: KYC-00000000</p>
+          <span class="text-xs font-mono font-semibold text-[#0A5C48] block tabular-nums" id="modal-ref-id">REF: -</span>
+          <h3 id="modal-detail-title" class="text-base font-bold text-[#111312] mt-0.5">Rincian Dokumen &amp; Audit Forensik</h3>
         </div>
-        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+        <div class="flex items-center space-x-2">
+          <a id="btn-drawer-public-proof" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-md bg-[#F6F7F5] hover:bg-[#ECEEE9] border border-[#D1D5CE] text-xs font-semibold text-[#111312] inline-flex items-center space-x-1.5 transition">
+            <i data-lucide="qr-code" class="w-3.5 h-3.5 text-[#0A5C48]" aria-hidden="true"></i>
+            <span>Bukti Publik</span>
+          </a>
+          <button type="button" onclick="closeDetailModal()" aria-label="Tutup slide-over drawer" class="p-2 rounded-md text-[#5F645F] hover:text-[#111312] hover:bg-[#F6F7F5] transition">
+            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
       </div>
 
-      <!-- Modal Body -->
-      <div class="p-5 space-y-4 text-xs">
-        
-        <!-- Side-by-Side Face Comparison & 3-Stage Liveness -->
-        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-slate-700 block">Audit Citra Biometrik & 3 Tahap Liveness:</span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200">4 Titik Forensik</span>
+      <div class="p-6 space-y-6 overflow-y-auto flex-1 text-xs">
+
+        <!-- KTP vs 3-Stage Liveness Comparison Strip (No Nested Card Border) -->
+        <div class="space-y-3 pb-6 border-b border-[#E1E3DE]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="modal-bio-verdict" class="font-bold text-sm text-[#111312]">Biometrik Wajah: -</span>
+            <span id="modal-l2" class="text-xs font-mono text-[#5F645F] tabular-nums">L2 Distance: -</span>
           </div>
-          <div class="grid grid-cols-4 gap-2.5 py-1">
-            <!-- 1. Pasfoto KTP -->
-            <div class="text-center space-y-1">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-slate-200 border-2 border-slate-300 mx-auto shadow-xs">
-                <img id="modal-ktp-face" src="" class="w-full h-full object-cover" />
-              </div>
-              <span class="text-[10px] text-slate-700 font-bold block">Pasfoto KTP</span>
-              <span class="text-[9px] text-slate-500 block leading-tight">Target Identitas</span>
+          <div class="grid grid-cols-4 gap-3 text-center">
+            <div class="space-y-1">
+              <div id="modal-ktp-face-slot" class="aspect-square overflow-hidden bg-[#ECEEE9]"></div>
+              <span class="text-[11px] font-medium text-[#5F645F] block">Pasfoto KTP</span>
             </div>
-
-            <!-- 2. Foto 1: Wajah Netral -->
-            <div class="text-center space-y-1">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-slate-200 border-2 border-blue-500 mx-auto shadow-xs">
-                <img id="modal-selfie-face" src="" class="w-full h-full object-cover" />
-              </div>
-              <span class="text-[10px] text-blue-700 font-bold block">1. Wajah Netral</span>
-              <span class="text-[9px] text-blue-600 font-medium block leading-tight">Pembanding Utama</span>
+            <div class="space-y-1">
+              <div id="modal-selfie-face-slot" class="aspect-square overflow-hidden bg-[#ECEEE9]"></div>
+              <span class="text-[11px] font-semibold text-[#064234] block">1. Netral</span>
             </div>
-
-            <!-- 3. Foto 2: Kedip Mata -->
-            <div class="text-center space-y-1">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-slate-200 border-2 border-amber-500 mx-auto shadow-xs">
-                <img id="modal-selfie-blink" src="" class="w-full h-full object-cover" />
-              </div>
-              <span class="text-[10px] text-amber-700 font-bold block">2. Uji Kedip</span>
-              <span class="text-[9px] text-amber-600 font-medium block leading-tight">Liveness 3D Mata</span>
+            <div class="space-y-1">
+              <div id="modal-selfie-blink-slot" class="aspect-square overflow-hidden bg-[#ECEEE9]"></div>
+              <span class="text-[11px] font-medium text-[#5F645F] block">2. Kedip</span>
             </div>
-
-            <!-- 4. Foto 3: Buka Mulut / Senyum -->
-            <div class="text-center space-y-1">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-slate-200 border-2 border-purple-500 mx-auto shadow-xs">
-                <img id="modal-selfie-mouth" src="" class="w-full h-full object-cover" />
-              </div>
-              <span class="text-[10px] text-purple-700 font-bold block">3. Buka Mulut</span>
-              <span class="text-[9px] text-purple-600 font-medium block leading-tight">Liveness Gerak</span>
+            <div class="space-y-1">
+              <div id="modal-selfie-mouth-slot" class="aspect-square overflow-hidden bg-[#ECEEE9]"></div>
+              <span class="text-[11px] font-medium text-[#5F645F] block">3. Mulut</span>
             </div>
           </div>
-          <p id="modal-bio-verdict" class="text-center font-bold text-slate-800 text-xs py-1.5 bg-white rounded-lg border border-slate-200 shadow-2xs">-</p>
         </div>
 
-        <!-- Detail Data Fields -->
-        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
-          <div>
-            <span class="text-slate-500 block">Nama Lengkap:</span>
-            <span id="modal-nama" class="font-bold text-slate-900 block">-</span>
+        <!-- Clean Hairline Key-Value Telemetry Ledger -->
+        <dl class="divide-y divide-[#E1E3DE] border-b border-[#E1E3DE] text-xs">
+          <div class="py-2.5 flex justify-between gap-4">
+            <dt class="text-[#5F645F]">Nama Lengkap</dt>
+            <dd id="modal-nama" class="font-bold text-[#111312] text-right">-</dd>
           </div>
-          <div>
-            <span class="text-slate-500 block">Nomor NIK:</span>
-            <span id="modal-nik" class="font-bold text-slate-900 font-mono block">-</span>
+          <div class="py-2.5 flex justify-between gap-4">
+            <dt class="text-[#5F645F]">Nomor NIK</dt>
+            <dd id="modal-nik" class="font-bold font-mono text-[#111312] tabular-nums text-right">-</dd>
           </div>
-          <div>
-            <span class="text-slate-500 block">Jenis Kelamin / Agama:</span>
-            <span id="modal-gender-agama" class="font-semibold text-slate-800 block">-</span>
+          <div class="py-2.5 flex justify-between gap-4">
+            <dt class="text-[#5F645F]">Jenis Kelamin / Agama</dt>
+            <dd id="modal-gender-agama" class="font-semibold text-[#111312] text-right">-</dd>
           </div>
-          <div>
-            <span class="text-slate-500 block">Status / Pekerjaan:</span>
-            <span id="modal-status-pekerjaan" class="font-semibold text-slate-800 block">-</span>
+          <div class="py-2.5 flex justify-between gap-4">
+            <dt class="text-[#5F645F]">Status / Pekerjaan</dt>
+            <dd id="modal-status-pekerjaan" class="font-semibold text-[#111312] text-right">-</dd>
           </div>
-          <div>
-            <span class="text-slate-500 block">Anti-Spoofing (Liveness):</span>
-            <span id="modal-liveness" class="font-bold text-emerald-700 block">-</span>
+          <div class="py-2.5 flex justify-between gap-4">
+            <dt class="text-[#5F645F] shrink-0">Wilayah Kemendagri</dt>
+            <dd id="modal-wilayah" class="font-semibold text-[#111312] text-right">-</dd>
           </div>
-          <div>
-            <span class="text-slate-500 block">Integritas Citra (ELA):</span>
-            <span id="modal-ela" class="font-bold text-blue-700 block">-</span>
+          <div class="py-2.5 flex justify-between gap-4">
+            <dt class="text-[#5F645F]">Anti-Spoofing (Liveness)</dt>
+            <dd id="modal-liveness" class="font-mono font-bold text-[#064234] tabular-nums text-right">-</dd>
           </div>
-          <div>
-            <span class="text-slate-500 block">Jarak Euclidean (L2):</span>
-            <span id="modal-l2" class="font-bold text-slate-900 font-mono block">-</span>
+          <div class="py-2.5 flex justify-between gap-4">
+            <dt class="text-[#5F645F]">Integritas Citra (ELA)</dt>
+            <dd id="modal-ela" class="font-mono font-bold text-[#064234] tabular-nums text-right">-</dd>
           </div>
-          <div>
-            <span class="text-slate-500 block">Wilayah Kemendagri:</span>
-            <span id="modal-wilayah" class="font-semibold text-blue-800 block truncate">-</span>
+          <div class="py-2.5 flex justify-between gap-4">
+            <dt class="text-[#5F645F]">Quality Gate (Glare/Blur)</dt>
+            <dd id="modal-quality-gate" class="font-mono font-semibold text-[#111312] text-right">-</dd>
           </div>
-          <div class="col-span-2 pt-1 border-t border-slate-200">
-            <span class="text-slate-500 block">Pesan Audit Anti-Fraud:</span>
-            <span id="modal-reason" class="text-slate-800 font-medium block">-</span>
+          <div class="py-2.5 flex justify-between gap-4">
+            <dt class="text-[#5F645F] shrink-0">Alasan / Keputusan</dt>
+            <dd id="modal-reason" class="font-semibold text-[#111312] text-right">-</dd>
+          </div>
+        </dl>
+
+        <!-- HERMES 3B DIAGNOSTIC SECTION + OBSIDIAN TRACE LOG -->
+        <div id="hermes-diagnostic-card" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center space-x-2">
+              <i data-lucide="file-search" class="w-4 h-4 text-[#0A5C48]" aria-hidden="true"></i>
+              <span class="font-bold text-[#111312] text-sm">Hermes 3B Diagnostic Agent (Zero PII)</span>
+            </div>
+            <div class="flex items-center space-x-1.5">
+              <span id="hermes-inference-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#ECEEE9] text-[#4A4F4B]">-</span>
+              <span id="hermes-severity-badge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-[#ECEEE9] text-[#111312]">-</span>
+              <button type="button" id="btn-run-hermes" class="px-3 py-1 bg-[#FFFFFF] hover:bg-[#ECEEE9] border border-[#D1D5CE] text-[#111312] text-xs font-semibold rounded-md transition">
+                Analisis Ulang
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#F6F7F5] p-3.5 rounded-md">
+            <div>
+              <span class="text-[11px] text-[#5F645F] block">Kode Akar Masalah</span>
+              <span id="hermes-root-cause" class="font-mono font-bold text-[#111312]">-</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-[#5F645F] block">Rekomendasi Tindak Lanjut</span>
+              <span id="hermes-action-label" class="font-bold text-[#0A5C48]">-</span>
+            </div>
+          </div>
+
+          <p id="hermes-summary" class="text-xs text-[#4A4F4B] leading-relaxed">-</p>
+          <div id="hermes-clauses" class="flex flex-wrap gap-1.5"></div>
+
+          <details id="hermes-trace-details" class="bg-[#F6F7F5] text-[#111312] border border-[#E1E3DE] rounded-md overflow-hidden" open>
+            <summary class="px-3.5 py-2.5 bg-[#ECEEE9]/70 border-b border-[#E1E3DE] cursor-pointer font-mono text-[11px] font-semibold text-[#064234] flex items-center justify-between">
+              <span>Log Trace Agent &amp; Telemetri Pipeline</span>
+              <span id="modal-telemetry" class="text-[#5F645F] font-normal">Telemetry: -</span>
+            </summary>
+            <div id="hermes-trace-list" class="p-3.5 divide-y divide-[#E1E3DE] font-mono text-[11px] text-[#111312]"></div>
+          </details>
+        </div>
+
+        <!-- HUMAN-IN-THE-LOOP REVIEW DECISION -->
+        <div id="manual-review-panel" class="pt-5 border-t border-[#E1E3DE] space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-[#7A4B00] text-xs">Keputusan Tinjauan Petugas (Human-in-the-Loop)</span>
+            <span id="review-history-info" class="text-xs font-mono text-[#5F645F]"></span>
+          </div>
+          <input type="text" id="reviewer-notes" placeholder="Catatan audit petugas kepatuhan (opsional)..." class="w-full px-3 py-2.5 bg-[#F6F7F5] border border-[#D1D5CE] rounded-md text-xs text-[#111312] focus:bg-white focus:border-[#0A5C48]" />
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-review-approve" class="px-4 py-2 bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold text-xs rounded-md transition">
+              Setujui Manual (Approve)
+            </button>
+            <button type="button" id="btn-review-reject" class="px-4 py-2 bg-[#B91C1C] hover:bg-[#931D2D] text-white font-semibold text-xs rounded-md transition">
+              Tolak Pengajuan (Reject)
+            </button>
           </div>
         </div>
 
       </div>
 
-      <!-- Modal Footer -->
-      <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end space-x-3">
-        <button type="button" onclick="closeDetailModal()" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-200">
-          Tutup
+      <div class="px-6 py-4 border-t border-[#E1E3DE] bg-[#F6F7F5] flex items-center justify-end space-x-2.5 shrink-0">
+        <button type="button" onclick="closeDetailModal()" class="px-4 py-2 bg-white hover:bg-[#ECEEE9] text-[#111312] border border-[#D1D5CE] font-semibold text-xs rounded-md transition">
+          Tutup Drawer
         </button>
-        <button type="button" id="btn-modal-download-pdf" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-xs flex items-center space-x-1.5">
-          <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+        <button type="button" id="btn-modal-download-pdf" class="px-4 py-2 bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold text-xs rounded-md flex items-center space-x-1.5 transition">
+          <i data-lucide="file-down" class="w-3.5 h-3.5" aria-hidden="true"></i>
           <span>Unduh Sertifikat PDF</span>
         </button>
       </div>
-
-    </div>
+    </aside>
   </div>
 
-  <!-- ================================================================= -->
-  <!-- MODAL 2: RIWAYAT WEBHOOK CORE BANKING -->
-  <!-- ================================================================= -->
-  <div id="modal-webhook" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh]">
-      
-      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
-        <div class="flex items-center space-x-2.5">
-          <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
-            <i data-lucide="webhook" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <h3 class="font-bold text-sm">Log Webhook Core Banking</h3>
-            <p class="text-[11px] text-slate-400">Sinyal real-time aktivasi rekening nasabah ke sistem perbankan</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeWebhookModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="p-5 space-y-3 overflow-y-auto flex-1 text-xs">
-        <!-- Webhook Target URL Input & Quick Controls -->
-        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-slate-700 flex items-center space-x-1.5">
-              <i data-lucide="link" class="w-3.5 h-3.5 text-blue-600"></i>
-              <span>Target Webhook Endpoint (Live Relay):</span>
-            </span>
-            <span id="webhook-active-type-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
-              Simulator Internal
-            </span>
-          </div>
-          
-          <div class="flex items-center space-x-2">
-            <input type="text" id="input-webhook-url" value="http://127.0.0.1:8000/api/webhook/core-banking-simulator" class="flex-1 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500" placeholder="https://webhook.site/xxxx atau simulator internal" />
-            <button type="button" onclick="saveAndTestWebhook()" id="btn-save-webhook" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg text-xs transition flex items-center space-x-1 shrink-0">
-              <i data-lucide="send" class="w-3 h-3"></i>
-              <span>Simpan & Test</span>
-            </button>
-            <button type="button" onclick="resetWebhookToSimulator()" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg text-xs transition shrink-0" title="Reset ke Simulator Bawaan">
-              Reset
-            </button>
-          </div>
-          <p id="webhook-test-feedback" class="text-[11px] text-emerald-700 font-semibold hidden">
-            ✓ Webhook berhasil disimpan & sinyal uji coba sukses terkirim ke Webhook.site!
-          </p>
-        </div>
-
-        <div class="overflow-x-auto border border-slate-200 rounded-xl">
-          <table class="w-full text-left">
-            <thead class="bg-slate-100 text-slate-600 font-bold text-[11px]">
-              <tr>
-                <th class="p-2.5">Ref ID</th>
-                <th class="p-2.5">Event</th>
-                <th class="p-2.5">HTTP Status</th>
-                <th class="p-2.5">Waktu Terkirim</th>
-              </tr>
-            </thead>
-            <tbody id="webhook-logs-body" class="divide-y divide-slate-100 text-[11px]">
-              <tr><td colspan="4" class="p-4 text-center text-slate-400">Memuat riwayat webhook...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
-        <button type="button" onclick="closeWebhookModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl">
-          Tutup
-        </button>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ================================================================= -->
-  <!-- MODAL 3: KNOWLEDGE BASE PDF & DOKUMEN REGULASI -->
-  <!-- ================================================================= -->
-  <div id="modal-knowledge" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh]">
-      
-      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
-        <div class="flex items-center space-x-2.5">
-          <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-inner">
-            <i data-lucide="book-open" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <h3 class="font-bold text-sm">RAG Knowledge Base Dokumen PDF</h3>
-            <p class="text-[11px] text-slate-400">Dokumen referensi regulasi perbankan yang diindeks oleh Asisten AI</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeKnowledgeModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
-        
-        <!-- Upload Form -->
-        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-          <span class="font-bold text-slate-700 block">Unggah Dokumen Regulasi / SOP Baru (PDF / Markdown):</span>
-          <form id="form-upload-knowledge" onsubmit="handleKnowledgeUpload(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <input type="file" id="knowledge-file-input" accept=".pdf,.md" required class="flex-1 text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer" />
-            <button type="submit" id="btn-upload-kb" class="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-xs transition flex items-center justify-center space-x-1.5 shrink-0">
-              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-              <span>Indeks ke RAG</span>
-            </button>
-          </form>
-          <p id="kb-upload-status" class="text-[10px] text-emerald-600 font-semibold hidden"></p>
-        </div>
-
-        <!-- Table of Indexed Documents -->
+  <!-- FLOATING COPILOT REGULASI & AUDIT WIDGET (CO-PILOT KHUSUS COMPLIANCE & ADMIN) -->
+  <div id="copilot-container" class="fixed bottom-5 right-5 z-40">
+    <div id="copilot-window" class="hidden mb-3 w-[350px] sm:w-[400px] bg-[#FFFFFF] rounded-lg border border-[#E1E3DE] flex flex-col overflow-hidden" style="height: 510px;">
+      <div class="px-4 py-3.5 bg-[#FFFFFF] border-b border-[#E1E3DE] text-[#111312] flex items-center justify-between">
         <div>
-          <span class="font-bold text-slate-800 text-xs block mb-2">Dokumen Aktif Terindeks di Asisten AI:</span>
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left">
-              <thead class="bg-slate-100 text-slate-600 font-bold text-[11px]">
-                <tr>
-                  <th class="p-2.5">Nama Berkas</th>
-                  <th class="p-2.5">Format</th>
-                  <th class="p-2.5">Ukuran</th>
-                  <th class="p-2.5">Jumlah Chunks</th>
-                  <th class="p-2.5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="knowledge-files-body" class="divide-y divide-slate-100 text-[11px]">
-                <tr><td colspan="5" class="p-4 text-center text-slate-400">Memuat daftar dokumen...</td></tr>
-              </tbody>
-            </table>
-          </div>
+          <h4 class="font-bold text-xs leading-tight">Copilot Regulasi &amp; Agent Audit</h4>
+          <span id="copilot-role-scope" class="text-[11px] text-[#5F645F] block">FAISS RAG + Hermes 3B (Zero PII)</span>
         </div>
-
-      </div>
-
-      <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
-        <button type="button" onclick="closeKnowledgeModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl">
-          Tutup
+        <button type="button" onclick="toggleCopilotWidget()" aria-label="Tutup asisten regulasi" class="text-[#5F645F] hover:text-[#111312] p-1.5 transition">
+          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
         </button>
       </div>
 
-    </div>
-  </div>
+      <div class="px-3 py-2 bg-[#F6F7F5] border-b border-[#E1E3DE] flex items-center space-x-1.5 overflow-x-auto text-[11px] shrink-0">
+        <button type="button" onclick="askSuggested('Tampilkan statistik e-KYC hari ini')" class="px-2.5 py-1 bg-white hover:bg-[#ECEEE9] text-[#111312] font-semibold rounded border border-[#E1E3DE] whitespace-nowrap transition">
+          Statistik Hari Ini
+        </button>
+        <button type="button" onclick="askSuggested('Apa aturan POJK tentang biometric & liveness?')" class="px-2.5 py-1 bg-white hover:bg-[#ECEEE9] text-[#111312] font-semibold rounded border border-[#E1E3DE] whitespace-nowrap transition">
+          POJK Biometrik
+        </button>
+        <button type="button" onclick="askSuggested('Bagaimana SOP penanganan KTP ditolak ELA?')" class="px-2.5 py-1 bg-white hover:bg-[#ECEEE9] text-[#111312] font-semibold rounded border border-[#E1E3DE] whitespace-nowrap transition">
+          SOP Anti-Spoofing
+        </button>
+      </div>
 
-  <!-- ================================================================= -->
-  <!-- RAG ASISTEN AI KEPATUHAN (FLOATING CHATBOT) -->
-  <!-- ================================================================= -->
-  <div id="copilot-container" class="fixed bottom-6 right-6 z-50 flex flex-col items-end">
-    
-    <!-- Chat Window (Initially Hidden) -->
-    <div id="copilot-window" class="hidden mb-3 w-[360px] sm:w-[420px] h-[520px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col transition-all duration-300">
-      
-      <!-- Chat Header -->
-      <div class="p-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white flex items-center justify-between shadow-md">
-        <div class="flex items-center space-x-2.5">
-          <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center shadow-inner">
-            <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+      <div id="copilot-messages" class="flex-1 p-4 space-y-3 overflow-y-auto bg-[#F6F7F5] text-xs">
+        <div class="flex items-start space-x-2.5">
+          <div class="w-6 h-6 rounded bg-[#0A5C48] text-white flex items-center justify-center shrink-0 text-[10px] font-bold">
+            OP
           </div>
-          <div>
-            <div class="flex items-center space-x-1.5">
-              <h3 class="font-bold text-xs">Asisten Kepatuhan AI</h3>
-              <span class="px-1.5 py-0.5 bg-blue-500/30 text-blue-300 text-[9px] font-mono font-bold rounded">RAG</span>
-            </div>
-            <p class="text-[10px] text-slate-300">Grounded: POJK e-KYC, SOP & MySQL</p>
-          </div>
-        </div>
-        <button type="button" onclick="toggleCopilotWidget()" class="text-slate-400 hover:text-white p-1 rounded-lg">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <!-- Quick Suggestion Chips -->
-      <div class="p-2.5 bg-slate-50 border-b border-slate-200 flex items-center space-x-1.5 overflow-x-auto text-[10px] whitespace-nowrap">
-        <button type="button" onclick="askSuggested('Berapa total verifikasi dan penipuan hari ini?')" class="px-2.5 py-1 bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-full border border-slate-200 transition font-medium">
-          📊 Statistik Hari Ini
-        </button>
-        <button type="button" onclick="askSuggested('Apa aturan OJK tentang verifikasi biometrik wajah e-KYC?')" class="px-2.5 py-1 bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-full border border-slate-200 transition font-medium">
-          ⚖️ POJK Biometrik
-        </button>
-        <button type="button" onclick="askSuggested('Bagaimana SOP jika terdeteksi manipulasi editan Photoshop?')" class="px-2.5 py-1 bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-full border border-slate-200 transition font-medium">
-          🛡️ SOP Photoshop
-        </button>
-      </div>
-
-      <!-- Chat Feed -->
-      <div id="copilot-messages" class="p-4 space-y-3 flex-1 overflow-y-auto text-xs bg-slate-50/50">
-        <!-- Bot Welcome -->
-        <div class="flex items-start space-x-2">
-          <div class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 text-[10px] font-bold">
-            AI
-          </div>
-          <div class="bg-white p-3 rounded-2xl rounded-tl-none border border-slate-200 shadow-2xs text-slate-800 space-y-1">
-            <p class="leading-relaxed">
-              Halo! Saya <strong>Asisten Kepatuhan AI</strong>. Saya dibekali dokumen regulasi <strong>POJK APU-PPT/e-KYC</strong>, SOP Anti-Fraud, serta akses langsung ke database transaksi <strong>MySQL</strong>.
-            </p>
-            <p class="text-[10px] text-slate-400">Silakan tanyakan regulasi atau audit data nasabah di bawah ini.</p>
+          <div class="bg-white p-3 rounded-lg text-[#111312] max-w-[88%] leading-relaxed">
+            Ajukan pertanyaan seputar <strong>Regulasi POJK No. 8/2023</strong>, <strong>UU PDP</strong>, statistik e-KYC, diagnosa otomatis Hermes (<span class="font-mono">diagnosa ulang KYC-...</span>), atau usulan review kasus.
           </div>
         </div>
       </div>
 
-      <!-- Input Bar -->
-      <div class="p-3 bg-white border-t border-slate-200">
-        <form id="copilot-form" onsubmit="handleCopilotSubmit(event)" class="flex items-center space-x-2">
-          <input
-            id="copilot-input"
-            type="text"
-            placeholder="Tanyakan regulasi OJK atau audit data..."
-            class="flex-1 text-xs px-3.5 py-2.5 bg-slate-100 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-slate-800"
-            autocomplete="off"
-          />
-          <button
-            id="copilot-send-btn"
-            type="submit"
-            class="p-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-xs transition flex items-center justify-center"
-          >
-            <i data-lucide="send" class="w-4 h-4"></i>
-          </button>
-        </form>
+      <div id="copilot-auto-exec-wrap" class="hidden px-3 py-2 bg-[#FFFFFF] border-t border-[#E1E3DE] flex items-center justify-between text-[11px] text-[#4A4F4B]">
+        <label for="copilot-auto-execute" class="flex items-center space-x-2 cursor-pointer">
+          <input type="checkbox" id="copilot-auto-execute" class="rounded border-[#D1D5CE] text-[#0A5C48]" />
+          <span>Eksekusi otomatis perintah Approve/Reject (khusus Admin)</span>
+        </label>
       </div>
 
+      <form id="copilot-form" onsubmit="handleCopilotSubmit(event)" class="p-3 bg-white border-t border-[#E1E3DE] flex items-center space-x-2">
+        <input
+          type="text"
+          id="copilot-input"
+          autocomplete="off"
+          aria-label="Pertanyaan regulasi OJK atau audit"
+          placeholder="Tanyakan regulasi OJK atau perintah agent..."
+          class="flex-1 px-3 py-2 text-xs bg-[#F6F7F5] border border-[#D1D5CE] rounded-md focus:bg-white focus:border-[#0A5C48] text-[#111312]"
+        />
+        <button
+          type="submit"
+          id="copilot-send-btn"
+          aria-label="Kirim pertanyaan"
+          class="p-2.5 min-w-[40px] min-h-[40px] bg-[#0A5C48] hover:bg-[#074737] text-white rounded-md transition flex items-center justify-center"
+        >
+          <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </form>
     </div>
 
-    <!-- Floating Toggle Button -->
     <button
+      type="button"
       id="copilot-toggle-btn"
       onclick="toggleCopilotWidget()"
-      class="px-4 py-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-500 hover:to-indigo-500 text-white rounded-full shadow-xl flex items-center space-x-2.5 transition transform hover:scale-105 border-2 border-white/20"
+      class="ml-auto px-4 py-3 min-h-[44px] bg-[#0A5C48] hover:bg-[#074737] text-white rounded-lg flex items-center space-x-2 font-semibold text-xs transition"
     >
-      <i data-lucide="sparkles" class="w-4 h-4 text-amber-300 animate-pulse"></i>
-      <span class="font-bold text-xs tracking-wide">Tanya Asisten AI</span>
+      <i data-lucide="message-square" class="w-4 h-4 text-white" aria-hidden="true"></i>
+      <span>Bantuan Regulasi</span>
     </button>
-
   </div>
 
-  <!-- ================================================================= -->
-  <!-- FOOTER -->
-  <!-- ================================================================= -->
-  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500">
-      <span>&copy; 2026 Bank Nusantara Digital Tbk. Direktorat Audit Kepatuhan & Anti-Fraud.</span>
-      <span class="font-medium text-slate-600">e-KYC System v3.0 (ReportLab + FaceNet + Dukcapil)</span>
-    </div>
-  </footer>
-
-  <!-- ================================================================= -->
-  <!-- JAVASCRIPT LOGIC -->
-  <!-- ================================================================= -->
+  <!-- JAVASCRIPT CONSOLE ENGINE -->
   <script>
     let allRecords = [];
+    let activeTab = 'audit';
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function initAdminLucide() {
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderDrawerFaceSlot(slotId, src, altText) {
+      const container = document.getElementById(slotId);
+      if (!container) return;
+      container.innerHTML = '';
+      if (!src) {
+        const empty = document.createElement('div');
+        empty.className = 'w-full h-full flex items-center justify-center text-[#5F645F] text-[10px] font-mono';
+        empty.textContent = '-';
+        container.appendChild(empty);
+        return;
+      }
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = altText || '';
+      img.className = 'w-full h-full object-cover';
+      container.appendChild(img);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeDetailModal();
+        toggleMobileSidebar(false);
+      }
+    });
+
+    function toggleMobileSidebar(forceState) {
+      const sb = document.getElementById('admin-sidebar');
+      const bd = document.getElementById('mobile-sidebar-backdrop');
+      if (!sb || !bd) return;
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : sb.classList.contains('-translate-x-full');
+      sb.classList.toggle('-translate-x-full', !shouldOpen);
+      bd.classList.toggle('hidden', !shouldOpen);
+    }
+
+    const TAB_META = {
+      audit: {
+        title: 'Audit & Tinjauan Kasus e-KYC',
+        subtitle: 'Pemantauan verifikasi identitas, diagnosa Hermes 3B, callback webhook HMAC, dan kepatuhan POJK.',
+      },
+      analytics: {
+        title: 'Analitik Visual & Telemetri Engine',
+        subtitle: 'Distribusi status persetujuan, skor biometrik, latensi pipeline, dan status Hybrid Providers.',
+      },
+      playground: {
+        title: 'API & Webhook HMAC Playground',
+        subtitle: 'Uji target webhook mitra dan lihat contoh integrasi REST API /api/v1/verify-ktp.',
+      },
+      knowledge: {
+        title: 'Copilot Regulasi POJK &amp; Basis Pengetahuan',
+        subtitle: 'Kelola dokumen PDF/Markdown terindeks FAISS dan jalankan konsultasi regulasi Zero-PII.',
+      },
+      users: {
+        title: 'Manajemen Akun &amp; Role RBAC',
+        subtitle: 'Atur akses 4-role RBAC untuk pengguna terdaftar serta pantau akun sistem.',
+      }
+    };
+
+    function switchAdminTab(tabKey) {
+      activeTab = tabKey;
+      const views = {
+        audit: 'view-audit',
+        analytics: 'view-analytics',
+        playground: 'view-playground',
+        knowledge: 'view-knowledge',
+        users: 'view-users',
+      };
+      const navBtns = {
+        audit: 'nav-btn-audit',
+        analytics: 'nav-btn-analytics',
+        playground: 'nav-btn-playground',
+        knowledge: 'nav-btn-knowledge',
+        users: 'btn-manage-users',
+      };
+
+      Object.entries(views).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', k !== tabKey);
+      });
+
+      Object.entries(navBtns).forEach(([k, id]) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const isCurrent = k === tabKey;
+        const hiddenClass = btn.classList.contains('hidden') ? 'hidden ' : '';
+        btn.className = isCurrent
+          ? `${hiddenClass}w-full px-3 py-2.5 text-xs font-semibold flex items-center space-x-2.5 bg-[#E6F1ED]/70 text-[#064234] border-l-2 border-[#0A5C48] transition`
+          : `${hiddenClass}w-full px-3 py-2.5 text-xs font-semibold flex items-center space-x-2.5 text-[#4A4F4B] hover:text-[#111312] hover:bg-[#F6F7F5] border-l-2 border-transparent transition`;
+      });
+
+      const meta = TAB_META[tabKey] || TAB_META.audit;
+      const tEl = document.getElementById('console-page-title');
+      const sEl = document.getElementById('console-page-subtitle');
+      if (tEl) tEl.innerHTML = meta.title;
+      if (sEl) sEl.innerHTML = meta.subtitle;
+
+      if (tabKey === 'analytics') renderAnalyticsCharts();
+      if (tabKey === 'playground') loadWebhookPlayground();
+      if (tabKey === 'knowledge') loadKnowledgeFiles();
+      if (tabKey === 'users') loadAdminUsers();
+
+      toggleMobileSidebar(false);
+      initAdminLucide();
+    }
 
     async function loadDashboardData() {
       try {
-        // 1. Ambil Metrik
+        try {
+          const [resMe, resProv] = await Promise.all([
+            fetch('/api/auth/me'),
+            fetch('/api/admin/providers/status'),
+          ]);
+          const roleLabels = {
+            system_admin: 'Administrator Sistem',
+            kyc_reviewer: 'Reviewer KYC',
+            compliance_officer: 'Pejabat Kepatuhan',
+            applicant: 'Pengguna',
+          };
+          if (resMe.ok) {
+            const me = await resMe.json();
+            if (me.user) {
+              const perms = me.user.permissions || [];
+              const badge = document.getElementById('rbac-role-badge');
+              badge.textContent = roleLabels[me.user.role] || me.user.role;
+              const manageBtn = document.getElementById('btn-manage-users');
+              if (manageBtn && perms.includes('users:manage')) {
+                manageBtn.classList.remove('hidden');
+              }
+              const copilotBox = document.getElementById('copilot-container');
+              const kbBtn = document.getElementById('nav-btn-knowledge');
+              const hasRag = perms.includes('rag:query');
+              if (copilotBox) copilotBox.classList.toggle('hidden', !hasRag);
+              if (kbBtn) kbBtn.classList.toggle('hidden', !hasRag);
+
+              const autoWrap = document.getElementById('copilot-auto-exec-wrap');
+              if (autoWrap) autoWrap.classList.toggle('hidden', !perms.includes('records:review'));
+
+              const scopeEl = document.getElementById('copilot-role-scope');
+              if (scopeEl) {
+                scopeEl.textContent = perms.includes('records:review')
+                  ? 'Role Penuh: RAG + Diagnosa + Review Agen'
+                  : 'Mode Kepatuhan: RAG + Diagnosa Hermes (Tanpa Mutasi Status)';
+              }
+            }
+          }
+          if (resProv.ok) {
+            const prov = await resProv.json();
+            const dbBadge = document.getElementById('db-engine-badge');
+            if (dbBadge) dbBadge.textContent = 'Database & AI Aktif';
+            renderProvidersStatus(prov);
+          }
+        } catch (e) {
+          console.warn('Info auth/provider skip:', e);
+        }
+
         const resMetrics = await fetch('/api/admin/metrics');
         const metrics = await resMetrics.json();
         document.getElementById('metric-total').textContent = metrics.total_verifications || 0;
+        document.getElementById('metric-manual-review').textContent = `${metrics.manual_review_count || 0} Manual Review`;
         document.getElementById('metric-approved').textContent = metrics.approved_count || 0;
         document.getElementById('metric-rate').textContent = `${metrics.approval_rate || '0%'} Rate`;
         document.getElementById('metric-fraud').textContent = metrics.fraud_blocked || 0;
         document.getElementById('metric-latency').textContent = metrics.avg_latency_ms || 0;
 
-        // 2. Ambil Records
         const resRecords = await fetch('/api/admin/records');
         const recData = await resRecords.json();
         allRecords = recData.records || [];
         renderTable(allRecords);
-
+        if (activeTab === 'analytics') renderAnalyticsCharts();
       } catch (err) {
         console.error('Error loading admin data:', err);
       }
+    }
+
+    function renderProvidersStatus(prov) {
+      const grid = document.getElementById('analytics-providers-grid');
+      if (!grid || !prov) return;
+      const items = [
+        { k: 'AUTH_PROVIDER', v: prov.auth_provider || 'hybrid' },
+        { k: 'LLM_PROVIDER', v: prov.llm_provider || 'auto' },
+        { k: 'OCR_PROVIDER', v: prov.ocr_provider || 'local' },
+        { k: 'FACE_BACKEND', v: prov.face_backend || 'arcface_onnx' },
+      ];
+      grid.innerHTML = items.map(it => `
+        <div class="p-4">
+          <span class="text-[11px] text-[#5F645F] block">${escapeHtml(it.k)}</span>
+          <span class="text-[#0A5C48] font-bold text-xs block mt-1">${escapeHtml(it.v)}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAnalyticsCharts() {
+      const total = allRecords.length;
+      let appr = 0;
+      let rev = 0;
+      let rej = 0;
+      let bioHigh = 0;
+      let bioMid = 0;
+      let bioLow = 0;
+      const latencies = [];
+
+      allRecords.forEach((r) => {
+        const st = String(r.status || '').toUpperCase();
+        if (r.is_approved === true || st === 'APPROVED') appr++;
+        else if (st.includes('REVIEW')) rev++;
+        else rej++;
+
+        const bio = Number(r.biometric_score || 0);
+        if (bio >= 85) bioHigh++;
+        else if (bio >= 70) bioMid++;
+        else bioLow++;
+
+        const lat = Number(r.latency_ms || 0);
+        if (lat > 0) latencies.push(lat);
+      });
+
+      document.getElementById('ana-count-approved').textContent = appr;
+      document.getElementById('ana-count-review').textContent = rev;
+      document.getElementById('ana-count-rejected').textContent = rej;
+
+      const circ = 2 * Math.PI * 46;
+      const denom = total || 1;
+      const lenAppr = (appr / denom) * circ;
+      const lenRev = (rev / denom) * circ;
+      const lenRej = (rej / denom) * circ;
+
+      const arcAppr = document.getElementById('donut-arc-approved');
+      const arcRev = document.getElementById('donut-arc-review');
+      const arcRej = document.getElementById('donut-arc-rejected');
+      if (arcAppr) {
+        arcAppr.setAttribute('stroke-dasharray', `${lenAppr.toFixed(1)} ${circ.toFixed(1)}`);
+        arcAppr.setAttribute('stroke-dashoffset', '0');
+      }
+      if (arcRev) {
+        arcRev.setAttribute('stroke-dasharray', `${lenRev.toFixed(1)} ${circ.toFixed(1)}`);
+        arcRev.setAttribute('stroke-dashoffset', `-${lenAppr.toFixed(1)}`);
+      }
+      if (arcRej) {
+        arcRej.setAttribute('stroke-dasharray', `${lenRej.toFixed(1)} ${circ.toFixed(1)}`);
+        arcRej.setAttribute('stroke-dashoffset', `-${(lenAppr + lenRev).toFixed(1)}`);
+      }
+
+      document.getElementById('ana-bio-high-label').textContent = `${bioHigh} sesi`;
+      document.getElementById('ana-bio-mid-label').textContent = `${bioMid} sesi`;
+      document.getElementById('ana-bio-low-label').textContent = `${bioLow} sesi`;
+      document.getElementById('ana-bio-high-bar').style.width = `${((bioHigh / denom) * 100).toFixed(1)}%`;
+      document.getElementById('ana-bio-mid-bar').style.width = `${((bioMid / denom) * 100).toFixed(1)}%`;
+      document.getElementById('ana-bio-low-bar').style.width = `${((bioLow / denom) * 100).toFixed(1)}%`;
+
+      const minLat = latencies.length ? Math.min(...latencies) : 0;
+      const maxLat = latencies.length ? Math.max(...latencies) : 0;
+      const avgLat = latencies.length ? latencies.reduce((a, b) => a + b, 0) / latencies.length : 0;
+      document.getElementById('ana-lat-min').textContent = `${minLat.toFixed(0)} ms`;
+      document.getElementById('ana-lat-avg').textContent = `${avgLat.toFixed(0)} ms`;
+      document.getElementById('ana-lat-max').textContent = `${maxLat.toFixed(0)} ms`;
     }
 
     function renderTable(records) {
@@ -613,46 +1040,48 @@
       if (!records || records.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="py-8 text-center text-slate-400">
-              <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
+            <td colspan="5" class="py-10 text-center text-[#5F645F]">
               <p>Belum ada data verifikasi yang tercatat.</p>
             </td>
           </tr>
         `;
-        lucide.createIcons();
+        initAdminLucide();
         return;
       }
 
       let html = '';
-      records.forEach((rec, idx) => {
+      records.forEach((rec) => {
         const isAppr = rec.is_approved === true;
+        const isManual = !isAppr && (rec.status === 'MANUAL_REVIEW' || rec.status === 'REVIEW NEEDED');
         const statusBadge = isAppr
-          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">APPROVED</span>`
-          : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">REJECTED</span>`;
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#E6F1ED] text-[#064234]">APPROVED</span>`
+          : isManual
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEF7E6] text-[#7A4B00]">MANUAL REVIEW</span>`
+            : `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FDF0F1] text-[#931D2D]">REJECTED</span>`;
 
         const ktpThumb = rec.ktp_face_thumb
-          ? `<div class="relative inline-block" title="Pasfoto KTP"><img src="${rec.ktp_face_thumb}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-slate-300" /><span class="absolute -bottom-1 -right-1 bg-slate-700 text-[8px] text-white px-1 rounded font-bold">KTP</span></div>`
-          : `<div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-200 inline-block"></div>`;
+          ? `<img src="${rec.ktp_face_thumb}" alt="KTP" title="Pasfoto KTP" class="w-8 h-8 rounded object-cover border border-[#E1E3DE]" width="32" height="32" />`
+          : `<span class="w-8 h-8 rounded bg-[#ECEEE9] inline-block"></span>`;
 
         const selfieThumb = rec.selfie_face_thumb
-          ? `<div class="relative inline-block" title="Tahap 1: Wajah Netral (Pembanding Utama)"><img src="${rec.selfie_face_thumb}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-blue-400" /><span class="absolute -bottom-1 -right-1 bg-blue-600 text-[8px] text-white px-1 rounded font-bold">1</span></div>`
-          : `<div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-200 inline-block"></div>`;
+          ? `<img src="${rec.selfie_face_thumb}" alt="Netral" title="Tahap 1: Netral" class="w-8 h-8 rounded object-cover border border-[#0A5C48]" width="32" height="32" />`
+          : `<span class="w-8 h-8 rounded bg-[#ECEEE9] inline-block"></span>`;
 
         const blinkThumb = rec.selfie_blink_thumb
-          ? `<div class="relative inline-block" title="Tahap 2: Uji Kedipan Mata"><img src="${rec.selfie_blink_thumb}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-amber-400" /><span class="absolute -bottom-1 -right-1 bg-amber-600 text-[8px] text-white px-1 rounded font-bold">2</span></div>`
+          ? `<img src="${rec.selfie_blink_thumb}" alt="Kedip" title="Tahap 2: Kedip" class="w-8 h-8 rounded object-cover border border-[#D1D5CE]" width="32" height="32" />`
           : '';
 
         const mouthThumb = rec.selfie_mouth_thumb
-          ? `<div class="relative inline-block" title="Tahap 3: Uji Buka Mulut / Senyum"><img src="${rec.selfie_mouth_thumb}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-purple-400" /><span class="absolute -bottom-1 -right-1 bg-purple-600 text-[8px] text-white px-1 rounded font-bold">3</span></div>`
+          ? `<img src="${rec.selfie_mouth_thumb}" alt="Mulut" title="Tahap 3: Buka Mulut" class="w-8 h-8 rounded object-cover border border-[#D1D5CE]" width="32" height="32" />`
           : '';
 
         html += `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="py-3 px-4 font-mono">
-              <span class="font-bold text-slate-900 block">${rec.request_id}</span>
-              <span class="text-[10px] text-slate-500">${rec.timestamp}</span>
+          <tr class="hover:bg-[#F6F7F5] transition">
+            <td class="py-3.5 px-4 font-mono">
+              <span class="font-bold text-[#111312] block tabular-nums">${escapeHtml(rec.request_id)}</span>
+              <span class="text-[11px] text-[#5F645F] tabular-nums">${escapeHtml(rec.timestamp)}</span>
             </td>
-            <td class="py-3 px-4">
+            <td class="py-3.5 px-4">
               <div class="flex items-center space-x-1.5">
                 ${ktpThumb}
                 ${selfieThumb}
@@ -660,26 +1089,28 @@
                 ${mouthThumb}
               </div>
             </td>
-            <td class="py-3 px-4">
-              <span class="font-bold text-slate-900 block">${rec.nama}</span>
-              <span class="font-mono text-[11px] text-slate-500">${rec.nik_masked}</span>
+            <td class="py-3.5 px-4 max-w-xs">
+              <span class="font-semibold text-[#111312] block truncate">${escapeHtml(rec.nama)}</span>
+              <span class="font-mono text-xs text-[#4A4F4B] block tabular-nums">${escapeHtml(rec.nik_masked)}</span>
+              <span class="text-[11px] text-[#5F645F] block truncate">${escapeHtml(rec.wilayah)}</span>
             </td>
-            <td class="py-3 px-4 text-[11px] text-slate-700 max-w-xs truncate">
-              ${rec.wilayah}
-            </td>
-            <td class="py-3 px-4 font-bold font-mono ${isAppr ? 'text-emerald-700' : 'text-rose-600'}">
-              ${rec.biometric_score}% Match
-            </td>
-            <td class="py-3 px-4">
+            <td class="py-3.5 px-4 space-y-1">
+              <span class="font-bold font-mono block tabular-nums ${isAppr ? 'text-[#064234]' : isManual ? 'text-[#7A4B00]' : 'text-[#931D2D]'}">
+                ${escapeHtml(rec.biometric_score)}% Match
+              </span>
               ${statusBadge}
             </td>
-            <td class="py-3 px-4 text-center">
-              <div class="flex items-center justify-center space-x-2">
-                <button type="button" onclick="showDetail(${idx})" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-[11px] transition">
-                  Detail
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center space-x-1.5">
+                <button type="button" onclick="showDetail('${escapeHtml(rec.request_id)}')" class="px-2.5 py-1.5 bg-[#ECEEE9] hover:bg-[#E1E3DE] text-[#111312] font-semibold rounded text-xs transition">
+                  Inspeksi
                 </button>
-                <a href="/api/download-certificate/${rec.request_id}" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg text-[11px] shadow-2xs transition inline-flex items-center space-x-1">
-                  <i data-lucide="download" class="w-3 h-3"></i>
+                <a href="/verify/${encodeURIComponent(rec.request_id)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 bg-white hover:bg-[#F6F7F5] text-[#111312] border border-[#D1D5CE] font-semibold rounded text-xs transition inline-flex items-center space-x-1">
+                  <i data-lucide="qr-code" class="w-3 h-3" aria-hidden="true"></i>
+                  <span>Bukti</span>
+                </a>
+                <a href="/api/download-certificate/${encodeURIComponent(rec.request_id)}" class="px-2.5 py-1.5 bg-[#0A5C48] hover:bg-[#074737] text-white font-semibold rounded text-xs transition inline-flex items-center space-x-1">
+                  <i data-lucide="download" class="w-3 h-3" aria-hidden="true"></i>
                   <span>PDF</span>
                 </a>
               </div>
@@ -689,142 +1120,326 @@
       });
 
       tbody.innerHTML = html;
-      lucide.createIcons();
+      initAdminLucide();
     }
 
     function applyFilters() {
       const q = (document.getElementById('filter-search').value || '').toLowerCase();
-      const statusFilter = document.getElementById('filter-status').value;
+      const status = document.getElementById('filter-status').value;
 
-      const filtered = allRecords.filter(rec => {
-        const matchQ = rec.nama.toLowerCase().includes(q) || rec.nik_masked.toLowerCase().includes(q) || rec.request_id.toLowerCase().includes(q);
-        const matchStatus = statusFilter === 'ALL'
-          ? true
-          : statusFilter === 'APPROVED' ? rec.is_approved : !rec.is_approved;
-        return matchQ && matchStatus;
+      const filtered = allRecords.filter((rec) => {
+        const matchesQuery =
+          (rec.nama || '').toLowerCase().includes(q) ||
+          (rec.nik_masked || '').toLowerCase().includes(q) ||
+          (rec.request_id || '').toLowerCase().includes(q) ||
+          (rec.wilayah || '').toLowerCase().includes(q);
+        const matchesStatus = status === 'ALL'
+          || (status === 'APPROVED' && rec.is_approved === true)
+          || (status === 'MANUAL_REVIEW' && !rec.is_approved && (rec.status === 'MANUAL_REVIEW' || rec.status === 'REVIEW NEEDED'))
+          || (status === 'REJECTED' && !rec.is_approved && rec.status !== 'MANUAL_REVIEW' && rec.status !== 'REVIEW NEEDED');
+        return matchesQuery && matchesStatus;
       });
-
       renderTable(filtered);
     }
 
-    function showDetail(index) {
-      const rec = allRecords[index];
+    function showDetail(requestId) {
+      const rec = allRecords.find(r => r.request_id === requestId);
       if (!rec) return;
 
-      document.getElementById('modal-ref-id').textContent = `REF: ${rec.request_id}`;
+      document.getElementById('modal-ref-id').textContent = `REF: ${rec.request_id} (${rec.timestamp})`;
       document.getElementById('modal-nama').textContent = rec.nama;
       document.getElementById('modal-nik').textContent = rec.nik_masked;
       document.getElementById('modal-gender-agama').textContent = `${rec.jenis_kelamin || '-'} / ${rec.agama || '-'}`;
       document.getElementById('modal-status-pekerjaan').textContent = `${rec.status_perkawinan || '-'} / ${rec.pekerjaan || '-'}`;
-      document.getElementById('modal-liveness').textContent = `${rec.liveness_score || 98.4}% (Liveness Terverifikasi)`;
-      
-      const elaElem = document.getElementById('modal-ela');
-      if (rec.is_tampered) {
-        elaElem.textContent = `${rec.ela_score || 65.0}% (Diduga Manipulasi Digital/Photoshop)`;
-        elaElem.className = 'font-bold text-rose-600 block';
+      document.getElementById('modal-wilayah').textContent = rec.wilayah || '-';
+      document.getElementById('modal-l2').textContent = `L2 Distance: ${rec.l2_distance} (Batas <= 0.85)`;
+      document.getElementById('modal-reason').textContent = `${rec.status}: ${rec.message}`;
+
+      const drawerPub = document.getElementById('btn-drawer-public-proof');
+      if (drawerPub) drawerPub.href = `/verify/${encodeURIComponent(rec.request_id)}`;
+
+      const livenessScore = rec.liveness_score !== undefined ? rec.liveness_score : 98.0;
+      const isLive = rec.is_liveness_verified !== undefined ? rec.is_liveness_verified : true;
+      const livenessEl = document.getElementById('modal-liveness');
+      if (isLive) {
+        livenessEl.textContent = `${livenessScore}% (Liveness Terverifikasi)`;
+        livenessEl.className = 'font-mono font-bold text-[#064234] tabular-nums text-right';
       } else {
-        elaElem.textContent = `${rec.ela_score || 97.5}% (Integritas Digital Asli Sah)`;
-        elaElem.className = 'font-bold text-blue-700 block';
+        livenessEl.textContent = `${livenessScore}% (Indikasi Spoofing)`;
+        livenessEl.className = 'font-mono font-bold text-[#931D2D] tabular-nums text-right';
       }
 
-      document.getElementById('modal-l2').textContent = rec.l2_distance ? `${rec.l2_distance} (Batas <= 0.85)` : '-';
-      document.getElementById('modal-wilayah').textContent = rec.wilayah;
-      document.getElementById('modal-reason').textContent = rec.message;
-      document.getElementById('modal-bio-verdict').textContent = `Biometrik Wajah: ${rec.biometric_score}% Match (${rec.status}) - Baseline: Foto 1 (Netral)`;
-
-      const ktpImg = document.getElementById('modal-ktp-face');
-      const selfieImg = document.getElementById('modal-selfie-face');
-      const blinkImg = document.getElementById('modal-selfie-blink');
-      const mouthImg = document.getElementById('modal-selfie-mouth');
-
-      if (rec.ktp_face_thumb) ktpImg.src = rec.ktp_face_thumb;
-      if (rec.selfie_face_thumb) selfieImg.src = rec.selfie_face_thumb;
-      if (blinkImg) {
-        blinkImg.src = rec.selfie_blink_thumb || rec.selfie_face_thumb || '';
+      const elaScore = rec.ela_score !== undefined ? rec.ela_score : 96.0;
+      const isTampered = rec.is_tampered !== undefined ? rec.is_tampered : false;
+      const elaEl = document.getElementById('modal-ela');
+      if (!isTampered) {
+        elaEl.textContent = `${elaScore}% (Integritas Asli)`;
+        elaEl.className = 'font-mono font-bold text-[#064234] tabular-nums text-right';
+      } else {
+        elaEl.textContent = `${elaScore}% (Anomali Kompresi)`;
+        elaEl.className = 'font-mono font-bold text-[#931D2D] tabular-nums text-right';
       }
-      if (mouthImg) {
-        mouthImg.src = rec.selfie_mouth_thumb || rec.selfie_face_thumb || '';
+
+      const qg = rec.quality_gate || {};
+      const qgEl = document.getElementById('modal-quality-gate');
+      if (qg.verdict) {
+        qgEl.textContent = `${qg.verdict} (${qg.quality_score || '-'}% | Blur=${qg.blur_status || '-'}, Glare=${qg.glare_status || '-'})`;
+      } else {
+        qgEl.textContent = 'PASS (Legacy/Default)';
       }
+
+      const tel = rec.telemetry || {};
+      const telEl = document.getElementById('modal-telemetry');
+      const hw = (tel.hardware && tel.hardware.device) ? tel.hardware.device.toUpperCase() : 'CUDA/CPU';
+      const lat = tel.stage_latency_ms || {};
+      telEl.textContent = `${hw} | Total=${lat.total_pipeline_ms || rec.latency_ms || '-'}ms (OCR=${lat.ocr_and_parsing_ms || '-'}ms, Bio=${lat.biometric_ms || '-'}ms)`;
+
+      renderHermesDiagnosis(rec.diagnostic_report);
+      document.getElementById('btn-run-hermes').onclick = () => triggerHermesDiagnosis(rec.request_id);
+
+      const revInfo = document.getElementById('review-history-info');
+      if (rec.reviewed_by) {
+        revInfo.textContent = `Ditinjau oleh ${rec.reviewed_by} (${rec.reviewed_at || '-'})`;
+      } else {
+        revInfo.textContent = 'Belum ada tinjauan manual';
+      }
+      document.getElementById('reviewer-notes').value = rec.reviewer_notes || '';
+      document.getElementById('btn-review-approve').onclick = () => submitReviewDecision(rec.request_id, 'APPROVED');
+      document.getElementById('btn-review-reject').onclick = () => submitReviewDecision(rec.request_id, 'REJECTED');
+
+      const verdictLabel = rec.is_approved ? 'APPROVED' : (rec.status || 'REJECTED');
+      document.getElementById('modal-bio-verdict').textContent = `Biometrik Wajah: ${rec.biometric_score}% Match (${verdictLabel})`;
+
+      renderDrawerFaceSlot('modal-ktp-face-slot', rec.ktp_face_thumb, 'Pasfoto KTP');
+      renderDrawerFaceSlot('modal-selfie-face-slot', rec.selfie_face_thumb, '1. Wajah Netral');
+      renderDrawerFaceSlot('modal-selfie-blink-slot', rec.selfie_blink_thumb || rec.selfie_face_thumb, '2. Uji Kedip');
+      renderDrawerFaceSlot('modal-selfie-mouth-slot', rec.selfie_mouth_thumb || rec.selfie_face_thumb, '3. Buka Mulut');
 
       document.getElementById('btn-modal-download-pdf').onclick = () => {
         window.location.href = `/api/download-certificate/${rec.request_id}`;
       };
 
-      document.getElementById('modal-detail').classList.remove('hidden');
-      lucide.createIcons();
+      const overlay = document.getElementById('modal-detail');
+      const panel = document.getElementById('detail-drawer-panel');
+      overlay.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        if (panel) panel.classList.remove('translate-x-full');
+      });
+      initAdminLucide();
     }
 
     function closeDetailModal() {
-      document.getElementById('modal-detail').classList.add('hidden');
+      const overlay = document.getElementById('modal-detail');
+      const panel = document.getElementById('detail-drawer-panel');
+      if (panel) panel.classList.add('translate-x-full');
+      setTimeout(() => {
+        if (overlay) overlay.classList.add('hidden');
+      }, 220);
+    }
+
+    function renderHermesDiagnosis(diag) {
+      const rootEl = document.getElementById('hermes-root-cause');
+      const sevEl = document.getElementById('hermes-severity-badge');
+      const infEl = document.getElementById('hermes-inference-badge');
+      const sumEl = document.getElementById('hermes-summary');
+      const actEl = document.getElementById('hermes-action-label');
+      const clausesEl = document.getElementById('hermes-clauses');
+      const traceEl = document.getElementById('hermes-trace-list');
+
+      if (!diag) {
+        rootEl.textContent = 'BELUM DIJALANKAN';
+        sevEl.textContent = 'N/A';
+        sevEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-[#ECEEE9] text-[#111312]';
+        infEl.textContent = 'Belum Dianalisis';
+        infEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-[#ECEEE9] text-[#4A4F4B]';
+        infEl.title = '';
+        sumEl.textContent = 'Laporan diagnostik belum tersedia untuk transaksi ini. Klik "Analisis Ulang" untuk memeriksa akar masalah dan pasal regulasi.';
+        actEl.textContent = '-';
+        clausesEl.innerHTML = '';
+        traceEl.innerHTML = '<div class="py-2 text-[#A8AEA9]">Menunggu pemicu diagnosa Hermes 3B...</div>';
+        return;
+      }
+
+      rootEl.textContent = diag.primary_root_cause_code || '-';
+      const sev = (diag.severity || 'NONE').toUpperCase();
+      sevEl.textContent = sev;
+      sevEl.className = sev === 'CRITICAL' || sev === 'HIGH'
+        ? 'text-[11px] font-bold px-2 py-0.5 rounded bg-[#FDF0F1] text-[#931D2D]'
+        : sev === 'MEDIUM'
+          ? 'text-[11px] font-bold px-2 py-0.5 rounded bg-[#FEF7E6] text-[#7A4B00]'
+          : 'text-[11px] font-bold px-2 py-0.5 rounded bg-[#E6F1ED] text-[#064234]';
+
+      const infMode = diag.inference_mode || 'deterministic_fallback';
+      if (infMode === 'ollama_hermes3') {
+        infEl.textContent = 'Analisis Mendalam (Ollama)';
+        infEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-[#E6F1ED] text-[#064234]';
+        infEl.title = `Waktu analisis: ${diag.inference_latency_ms || 0} ms`;
+      } else if (infMode === 'deterministic_fallback') {
+        infEl.textContent = 'Evaluasi Aturan Standar';
+        infEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FEF7E6] text-[#7A4B00]';
+        infEl.title = diag.fallback_reason || 'Menggunakan aturan pemeriksaan deterministik';
+      } else {
+        infEl.textContent = infMode;
+        infEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-[#ECEEE9] text-[#4A4F4B]';
+        infEl.title = '';
+      }
+
+      sumEl.textContent = diag.summary || '-';
+      actEl.textContent = diag.recommended_action_label || diag.recommended_action || '-';
+
+      const clauses = Array.isArray(diag.regulatory_clauses) ? diag.regulatory_clauses : [];
+      clausesEl.innerHTML = clauses.map(c =>
+        `<span class="text-[11px] font-semibold bg-[#F6F7F5] text-[#111312] px-2.5 py-0.5 rounded">${escapeHtml(c)}</span>`
+      ).join('');
+
+      const trace = Array.isArray(diag.investigation_trace) ? diag.investigation_trace : [];
+      traceEl.innerHTML = trace.length
+        ? trace.map(t => `
+          <div class="py-2.5">
+            <div class="flex items-center justify-between text-[#064234] font-bold">
+              <span>[STEP ${escapeHtml(t.step)}] ${escapeHtml(t.tool)}</span>
+              <span class="text-[#5F645F] tabular-nums">${escapeHtml(t.status)} (${escapeHtml(t.duration_ms)}ms)</span>
+            </div>
+            <p class="text-[#4A4F4B] mt-1 leading-relaxed">${escapeHtml(t.summary)}</p>
+          </div>
+        `).join('')
+        : '<div class="py-2 text-[#5F645F]">Tidak ada langkah trace tambahan.</div>';
+    }
+
+    async function triggerHermesDiagnosis(requestId) {
+      const btn = document.getElementById('btn-run-hermes');
+      btn.disabled = true;
+      btn.textContent = 'Menganalisis...';
+      try {
+        const res = await fetch(`/api/admin/records/${encodeURIComponent(requestId)}/diagnose`, { method: 'POST' });
+        if (res.status === 401) { window.location.href = '/login'; return; }
+        const data = await res.json();
+        if (data.success && data.diagnostic_report) {
+          const rec = allRecords.find(r => r.request_id === requestId);
+          if (rec) rec.diagnostic_report = data.diagnostic_report;
+          renderHermesDiagnosis(data.diagnostic_report);
+        }
+      } catch (e) {
+        console.error('Hermes diagnosis error:', e);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Analisis Ulang';
+      }
+    }
+
+    async function submitReviewDecision(requestId, decision) {
+      const notes = document.getElementById('reviewer-notes').value || '';
+      try {
+        const res = await fetch(`/api/admin/records/${encodeURIComponent(requestId)}/review`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ decision, notes }),
+        });
+        if (res.status === 401) { window.location.href = '/login'; return; }
+        const data = await res.json();
+        if (data.success) {
+          await loadDashboardData();
+          showDetail(requestId);
+        } else {
+          alert(data.detail || 'Gagal menyimpan keputusan review.');
+        }
+      } catch (e) {
+        console.error('Review error:', e);
+      }
+    }
+
+    const PLAYGROUND_SNIPPETS = {
+      curl: `curl -X POST http://127.0.0.1:8000/api/v1/verify-ktp \\
+  -H "Authorization: Bearer <YOUR_JWT_TOKEN>" \\
+  -F "file=@ktp_sample.jpg" \\
+  -F "selfie=@selfie_neutral.jpg" \\
+  -F "selfie_blink=@selfie_blink.jpg" \\
+  -F "selfie_mouth=@selfie_mouth.jpg"`,
+      python: `import requests
+
+url = "http://127.0.0.1:8000/api/v1/verify-ktp"
+headers = {"Authorization": "Bearer <YOUR_JWT_TOKEN>"}
+files = {
+    "file": open("ktp_sample.jpg", "rb"),
+    "selfie": open("selfie_neutral.jpg", "rb"),
+}
+res = requests.post(url, headers=headers, files=files, timeout=30)
+print(res.json())`
+    };
+    let currentPgLang = 'curl';
+
+    function setPlaygroundLang(lang) {
+      currentPgLang = lang;
+      const pre = document.getElementById('playground-code-preview');
+      const bCurl = document.getElementById('pg-btn-curl');
+      const bPy = document.getElementById('pg-btn-python');
+      if (pre) pre.textContent = PLAYGROUND_SNIPPETS[lang] || PLAYGROUND_SNIPPETS.curl;
+      if (bCurl) bCurl.className = lang === 'curl' ? 'px-2.5 py-1 rounded font-semibold bg-[#0A5C48] text-white' : 'px-2.5 py-1 rounded font-semibold text-[#4A4F4B] hover:text-[#111312]';
+      if (bPy) bPy.className = lang === 'python' ? 'px-2.5 py-1 rounded font-semibold bg-[#0A5C48] text-white' : 'px-2.5 py-1 rounded font-semibold text-[#4A4F4B] hover:text-[#111312]';
+    }
+
+    function copyPlaygroundSnippet() {
+      const txt = PLAYGROUND_SNIPPETS[currentPgLang] || '';
+      if (navigator.clipboard && txt) navigator.clipboard.writeText(txt);
     }
 
     async function loadWebhookLogs() {
       const tbody = document.getElementById('webhook-logs-body');
-      tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">Memuat log webhook...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-[#5F645F]">Memuat log webhook...</td></tr>`;
 
       try {
         const res = await fetch('/api/admin/webhook-logs');
-        if (res.status === 401) {
-          window.location.href = '/login';
-          return;
-        }
+        if (res.status === 401) { window.location.href = '/login'; return; }
         const data = await res.json();
         const logs = data.logs || [];
         if (logs.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada aktivitas webhook.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-[#5F645F]">Belum ada aktivitas webhook.</td></tr>`;
           return;
         }
 
         tbody.innerHTML = logs.map(l => `
-          <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-mono font-semibold text-blue-700">${l.request_id}</td>
-            <td class="p-2.5 font-semibold text-slate-800">${l.event}</td>
-            <td class="p-2.5">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.http_status === 200 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                HTTP ${l.http_status}
+          <tr class="hover:bg-[#F6F7F5]">
+            <td class="p-3 font-mono font-semibold text-[#111312] tabular-nums">${escapeHtml(l.request_id)}</td>
+            <td class="p-3 font-semibold text-[#4A4F4B]">${escapeHtml(l.event)}</td>
+            <td class="p-3">
+              <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${l.http_status === 200 ? 'bg-[#E6F1ED] text-[#064234]' : 'bg-[#FDF0F1] text-[#931D2D]'}">
+                HTTP ${escapeHtml(l.http_status)}
               </span>
             </td>
-            <td class="p-2.5 text-slate-500">${l.delivered_at || '-'}</td>
+            <td class="p-3 text-[#5F645F] tabular-nums">${escapeHtml(l.delivered_at || '-')}</td>
           </tr>
         `).join('');
       } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-rose-500">Gagal memuat riwayat webhook.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-[#931D2D]">Gagal memuat riwayat webhook.</td></tr>`;
       }
-      lucide.createIcons();
+      initAdminLucide();
     }
 
-    async function openWebhookModal() {
-      document.getElementById('modal-webhook').classList.remove('hidden');
-      const feedback = document.getElementById('webhook-test-feedback');
-      if (feedback) feedback.classList.add('hidden');
-
-      // Ambil konfigurasi URL webhook aktif
+    async function loadWebhookPlayground() {
+      setPlaygroundLang(currentPgLang);
       try {
         const cfgRes = await fetch('/api/admin/webhook-config');
         if (cfgRes.ok) {
           const cfgData = await cfgRes.json();
           const input = document.getElementById('input-webhook-url');
-          if (input && cfgData.webhook_url) {
-            input.value = cfgData.webhook_url;
-          }
+          if (input && cfgData.webhook_url) input.value = cfgData.webhook_url;
           const badge = document.getElementById('webhook-active-type-badge');
-          if (badge) {
+          if (badge && cfgData.webhook_url) {
             if (cfgData.webhook_url.includes('webhook.site')) {
               badge.textContent = 'Live Webhook.site Aktif';
-              badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+              badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded bg-[#E6F1ED] text-[#064234]';
             } else if (cfgData.webhook_url.includes('simulator')) {
               badge.textContent = 'Simulator Internal';
-              badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700';
+              badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded bg-[#ECEEE9] text-[#111312]';
             } else {
               badge.textContent = 'Custom Endpoint Aktif';
-              badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700';
+              badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded bg-[#ECEEE9] text-[#111312]';
             }
           }
         }
       } catch (err) {
         console.warn('Gagal memuat config webhook:', err);
       }
-
       loadWebhookLogs();
     }
 
@@ -833,15 +1448,12 @@
       const btn = document.getElementById('btn-save-webhook');
       const feedback = document.getElementById('webhook-test-feedback');
       const url = (input.value || '').trim();
-
       if (!url) {
         alert('Silakan masukkan URL Webhook yang valid.');
         return;
       }
-
       btn.disabled = true;
-      btn.innerHTML = `<span>Menguji...</span>`;
-
+      btn.innerHTML = '<span>Menguji...</span>';
       try {
         const res = await fetch('/api/admin/webhook-config', {
           method: 'POST',
@@ -850,28 +1462,27 @@
         });
         const data = await res.json();
         btn.disabled = false;
-        btn.innerHTML = `<i data-lucide="send" class="w-3 h-3"></i><span>Simpan & Test</span>`;
-        lucide.createIcons();
+        btn.innerHTML = `<i data-lucide="send" class="w-3.5 h-3.5" aria-hidden="true"></i><span>Simpan &amp; Test</span>`;
+        initAdminLucide();
 
         if (feedback) {
           feedback.classList.remove('hidden');
           if (data.test_info && data.test_info.success) {
-            feedback.textContent = `✓ Webhook berhasil disimpan & sinyal uji coba sukses diterima (HTTP ${data.test_info.http_status})!`;
-            feedback.className = 'text-[11px] text-emerald-700 font-semibold block';
+            feedback.textContent = `Webhook berhasil disimpan dan sinyal uji diterima (HTTP ${data.test_info.http_status}).`;
+            feedback.className = 'text-xs text-[#064234] font-semibold block';
           } else if (data.test_info && data.test_info.tested) {
-            feedback.textContent = `⚠ URL disimpan, namun endpoint merespons HTTP ${data.test_info.http_status || 'Error'}`;
-            feedback.className = 'text-[11px] text-amber-700 font-semibold block';
+            feedback.textContent = `URL disimpan, namun endpoint merespons HTTP ${data.test_info.http_status || 'Error'}.`;
+            feedback.className = 'text-xs text-[#7A4B00] font-semibold block';
           } else {
-            feedback.textContent = `✓ Webhook simulator internal berhasil diaktifkan.`;
-            feedback.className = 'text-[11px] text-blue-700 font-semibold block';
+            feedback.textContent = 'Webhook simulator internal berhasil diaktifkan.';
+            feedback.className = 'text-xs text-[#4A4F4B] font-semibold block';
           }
         }
-
-        openWebhookModal();
+        loadWebhookPlayground();
       } catch (err) {
         btn.disabled = false;
-        btn.innerHTML = `<i data-lucide="send" class="w-3 h-3"></i><span>Simpan & Test</span>`;
-        lucide.createIcons();
+        btn.innerHTML = `<i data-lucide="send" class="w-3.5 h-3.5" aria-hidden="true"></i><span>Simpan &amp; Test</span>`;
+        initAdminLucide();
         alert('Gagal menyimpan webhook: ' + err.message);
       }
     }
@@ -882,13 +1493,6 @@
       saveAndTestWebhook();
     }
 
-    function closeWebhookModal() {
-      document.getElementById('modal-webhook').classList.add('hidden');
-    }
-
-    // ===============================================================
-    // AI COMPLIANCE COPILOT (RAG CHATBOT) LOGIC
-    // ===============================================================
     let isCopilotOpen = false;
     let chatHistory = [];
 
@@ -901,7 +1505,12 @@
       } else {
         win.classList.add('hidden');
       }
-      lucide.createIcons();
+      initAdminLucide();
+    }
+
+    function openCopilotAndAsk(q) {
+      if (!isCopilotOpen) toggleCopilotWidget();
+      askSuggested(q);
     }
 
     function askSuggested(query) {
@@ -918,32 +1527,37 @@
       input.value = '';
       appendChatMessage('user', query);
 
-      // Loading bubble
       const loadId = 'loading-' + Date.now();
       appendChatLoading(loadId);
 
       try {
+        const autoCheckbox = document.getElementById('copilot-auto-execute');
+        const autoExec = Boolean(autoCheckbox && autoCheckbox.checked);
         const resp = await fetch('/api/chat/rag', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: query, history: chatHistory })
+          body: JSON.stringify({ message: query, history: chatHistory, auto_execute: autoExec })
         });
-
         if (resp.status === 401) {
           window.location.href = '/login';
           return;
         }
-
         const data = await resp.json();
         removeChatLoading(loadId);
 
         if (data.success && data.data) {
-          const { answer, sources, engine } = data.data;
+          const { answer, sources, engine, pending_action, refresh_dashboard } = data.data;
           chatHistory.push({ role: 'user', content: query });
           chatHistory.push({ role: 'assistant', content: answer });
-          appendChatMessage('bot', answer, sources, engine);
+          if (chatHistory.length > 10) {
+            chatHistory = chatHistory.slice(-8);
+          }
+          appendChatMessage('bot', answer, sources, engine, pending_action || null);
+          if (refresh_dashboard && typeof loadDashboardData === 'function') {
+            loadDashboardData();
+          }
         } else {
-          appendChatMessage('bot', 'Maaf, terjadi kendala saat menghubungi asisten AI.');
+          appendChatMessage('bot', 'Maaf, terjadi kendala saat menghubungi layanan bantuan.');
         }
       } catch (err) {
         removeChatLoading(loadId);
@@ -951,54 +1565,116 @@
       }
     }
 
-    function appendChatMessage(sender, text, sources = [], engine = '') {
+    async function executePendingCopilotAction(btn, actionId) {
+      const box = document.getElementById(actionId);
+      if (!box || btn.disabled) return;
+      const endpoint = box.dataset.endpoint;
+      const decision = box.dataset.decision;
+      const notes = box.dataset.notes || '';
+      const reqId = box.dataset.requestId;
+
+      btn.disabled = true;
+      btn.textContent = 'Memproses...';
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ decision, notes })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+          box.innerHTML = `<span class="text-xs font-semibold text-[#931D2D]">Gagal mengeksekusi: ${escapeHtml(payload.detail || 'Akses ditolak / error')}</span>`;
+          return;
+        }
+        box.innerHTML = `<span class="text-xs font-semibold text-[#064234]">Keputusan ${escapeHtml(decision)} untuk ${escapeHtml(reqId)} berhasil disimpan dan webhook dikirim.</span>`;
+        if (typeof loadDashboardData === 'function') loadDashboardData();
+      } catch (err) {
+        box.innerHTML = `<span class="text-xs font-semibold text-[#931D2D]">Gagal menghubungi server: ${escapeHtml(err.message)}</span>`;
+      }
+    }
+
+    function cancelPendingCopilotAction(actionId) {
+      const box = document.getElementById(actionId);
+      if (box) {
+        box.innerHTML = `<span class="text-xs text-[#4A4F4B]">Aksi dibatalkan oleh pengguna.</span>`;
+      }
+    }
+
+    function appendChatMessage(sender, text, sources = [], engine = '', pendingAction = null) {
       const container = document.getElementById('copilot-messages');
       const msgDiv = document.createElement('div');
-      msgDiv.className = `flex items-start space-x-2 ${sender === 'user' ? 'justify-end' : ''}`;
+      msgDiv.className = `flex items-start space-x-2.5 ${sender === 'user' ? 'justify-end' : ''}`;
 
       if (sender === 'user') {
         msgDiv.innerHTML = `
-          <div class="bg-blue-600 text-white p-3 rounded-2xl rounded-tr-none shadow-xs text-xs max-w-[85%] leading-relaxed">
+          <div class="bg-[#0A5C48] text-white p-3 rounded-lg text-xs max-w-[85%] leading-relaxed">
             ${escapeHtml(text)}
           </div>
-          <div class="w-6 h-6 rounded-full bg-slate-800 text-slate-200 flex items-center justify-center shrink-0 text-[10px] font-bold">
+          <div class="w-6 h-6 rounded bg-[#ECEEE9] text-[#111312] flex items-center justify-center shrink-0 text-[10px] font-bold">
             U
           </div>
         `;
       } else {
         let formattedText = escapeHtml(text)
           .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 bg-[#ECEEE9] text-[#111312] rounded text-[11px] font-mono">$1</code>')
           .replace(/• (.*?)(?=\n|$)/g, '<li class="ml-3 list-disc">$1</li>')
           .replace(/\n\n/g, '<br><br>')
           .replace(/\n/g, '<br>');
 
+        let actionHtml = '';
+        if (pendingAction && pendingAction.endpoint) {
+          const actionId = 'copilot-action-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+          actionHtml = `
+            <div id="${actionId}"
+              data-endpoint="${escapeHtml(pendingAction.endpoint)}"
+              data-decision="${escapeHtml(pendingAction.decision || '')}"
+              data-notes="${escapeHtml(pendingAction.notes || '')}"
+              data-request-id="${escapeHtml(pendingAction.request_id || '')}"
+              class="mt-2 p-2.5 bg-[#FEF7E6] rounded space-y-2">
+              <div class="text-[11px] font-semibold text-[#7A4B00]">Konfirmasi Diperlukan (Human-in-the-Loop)</div>
+              <div class="flex items-center space-x-2">
+                <button type="button" onclick="executePendingCopilotAction(this, '${actionId}')" class="px-2.5 py-1 bg-[#0A5C48] hover:bg-[#074737] text-white text-[11px] font-semibold rounded transition">
+                  ${escapeHtml(pendingAction.button_label || 'Konfirmasi Jalankan')}
+                </button>
+                <button type="button" onclick="cancelPendingCopilotAction('${actionId}')" class="px-2.5 py-1 bg-white hover:bg-[#ECEEE9] text-[#4A4F4B] border border-[#D1D5CE] text-[11px] font-semibold rounded transition">
+                  Batal
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
         let sourcesHtml = '';
         if (sources && sources.length > 0) {
           sourcesHtml = `
-            <div class="pt-2 mt-2 border-t border-slate-100 text-[10px] text-slate-400">
-              <span class="font-semibold text-slate-500">Sumber RAG:</span>
+            <div class="pt-2 mt-2 border-t border-[#E1E3DE] text-[11px] text-[#5F645F]">
+              <span class="font-semibold text-[#4A4F4B]">Sumber RAG:</span>
               <div class="flex flex-wrap gap-1 mt-1">
                 ${sources.map(s => {
                   const clean = escapeHtml(s);
                   if (clean.includes('.pdf')) {
-                    return `<a href="/api/admin/knowledge-base/download/BUKU_PANDUAN_AUDIT_EKYC_DAN_REGULASI_OJK_2026.pdf" target="_blank" class="px-1.5 py-0.5 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded text-[9px] border border-amber-200 flex items-center space-x-1 font-semibold transition" title="Klik untuk membuka/mengunduh dokumen PDF"><span>📄 ${clean}</span></a>`;
+                    return `<a href="/api/admin/knowledge-base/download/BUKU_PANDUAN_AUDIT_EKYC_DAN_REGULASI_OJK_2026.pdf" target="_blank" class="px-1.5 py-0.5 bg-[#FEF7E6] hover:bg-[#F3D89B]/40 text-[#7A4B00] rounded text-[10px] inline-flex items-center space-x-1 font-semibold transition" title="Buka dokumen PDF"><i data-lucide="file-text" class="w-2.5 h-2.5" aria-hidden="true"></i><span>${clean}</span></a>`;
                   }
-                  return `<span class="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[9px] border border-slate-200">${clean}</span>`;
+                  return `<span class="px-1.5 py-0.5 bg-[#ECEEE9] text-[#4A4F4B] rounded text-[10px]">${clean}</span>`;
                 }).join('')}
               </div>
             </div>
           `;
         }
 
-        let engineBadge = engine ? `<span class="text-[9px] text-blue-600 font-mono block mt-1">⚡ ${escapeHtml(engine)}</span>` : '';
+        let engineFootnote = engine
+          ? `<span class="block text-[10px] text-[#5F645F] mt-1">Model aktif: ${escapeHtml(engine)}</span>`
+          : '';
 
         msgDiv.innerHTML = `
-          <div class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 text-[10px] font-bold">
-            AI
+          <div class="w-6 h-6 rounded bg-[#0A5C48] text-white flex items-center justify-center shrink-0 text-[10px] font-bold">
+            OP
           </div>
-          <div class="bg-white p-3 rounded-2xl rounded-tl-none border border-slate-200 shadow-2xs text-slate-800 text-xs max-w-[88%] space-y-1">
+          <div class="bg-white p-3 rounded-lg text-[#111312] text-xs max-w-[88%] space-y-1">
             <div class="leading-relaxed">${formattedText}</div>
-            ${engineBadge}
+            ${actionHtml}
+            ${engineFootnote}
             ${sourcesHtml}
           </div>
         `;
@@ -1006,26 +1682,26 @@
 
       container.appendChild(msgDiv);
       container.scrollTop = container.scrollHeight;
-      lucide.createIcons();
+      initAdminLucide();
     }
 
     function appendChatLoading(id) {
       const container = document.getElementById('copilot-messages');
       const lDiv = document.createElement('div');
       lDiv.id = id;
-      lDiv.className = 'flex items-start space-x-2';
+      lDiv.className = 'flex items-start space-x-2.5';
       lDiv.innerHTML = `
-        <div class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 text-[10px] font-bold animate-pulse">
-          AI
+        <div class="w-6 h-6 rounded bg-[#0A5C48] text-white flex items-center justify-center shrink-0 text-[10px] font-bold">
+          OP
         </div>
-        <div class="bg-white p-3 rounded-2xl rounded-tl-none border border-slate-200 text-xs text-slate-400 flex items-center space-x-2">
-          <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-blue-600"></i>
-          <span>Mencari di Knowledge Base PDF & Database...</span>
+        <div class="bg-white p-3 rounded-lg text-xs text-[#4A4F4B] flex items-center space-x-2">
+          <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-[#0A5C48]" aria-hidden="true"></i>
+          <span>Mencari rujukan regulasi dan data...</span>
         </div>
       `;
       container.appendChild(lDiv);
       container.scrollTop = container.scrollHeight;
-      lucide.createIcons();
+      initAdminLucide();
     }
 
     function removeChatLoading(id) {
@@ -1033,69 +1709,43 @@
       if (el) el.remove();
     }
 
-    function escapeHtml(str) {
-      return (str || '')
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-    }
-
-    // ===============================================================
-    // KNOWLEDGE BASE MODAL (PDF & MARKDOWN MANAGEMENT)
-    // ===============================================================
-    function openKnowledgeModal() {
-      document.getElementById('modal-knowledge').classList.remove('hidden');
-      loadKnowledgeFiles();
-      lucide.createIcons();
-    }
-
-    function closeKnowledgeModal() {
-      document.getElementById('modal-knowledge').classList.add('hidden');
-    }
-
     async function loadKnowledgeFiles() {
       const tbody = document.getElementById('knowledge-files-body');
-      tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">Memuat daftar dokumen...</td></tr>`;
-
+      tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-[#5F645F]">Memuat daftar dokumen...</td></tr>`;
       try {
         const resp = await fetch('/api/admin/knowledge-base/documents');
-        if (resp.status === 401) {
-          window.location.href = '/login';
-          return;
-        }
+        if (resp.status === 401) { window.location.href = '/login'; return; }
         const data = await resp.json();
         const docs = data.documents || [];
-
         if (docs.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada dokumen yang diindeks.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-[#5F645F]">Belum ada dokumen yang diindeks.</td></tr>`;
           return;
         }
-
         tbody.innerHTML = docs.map(d => `
-          <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-semibold text-slate-800 flex items-center space-x-1.5">
-              <i data-lucide="${d.type === 'PDF' ? 'file-text' : 'file-code'}" class="w-3.5 h-3.5 ${d.type === 'PDF' ? 'text-rose-600' : 'text-blue-600'}"></i>
-              <span class="truncate max-w-[200px]" title="${d.filename}">${d.filename}</span>
+          <tr class="hover:bg-[#F6F7F5]">
+            <td class="p-3 font-semibold text-[#111312] flex items-center space-x-2">
+              <i data-lucide="${d.type === 'PDF' ? 'file-text' : 'file-code'}" class="w-3.5 h-3.5 ${d.type === 'PDF' ? 'text-[#B91C1C]' : 'text-[#0A5C48]'}" aria-hidden="true"></i>
+              <span class="truncate max-w-[200px]" title="${escapeHtml(d.filename)}">${escapeHtml(d.filename)}</span>
             </td>
-            <td class="p-2.5">
-              <span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${d.type === 'PDF' ? 'bg-rose-100 text-rose-800' : 'bg-blue-100 text-blue-800'}">
-                ${d.type}
+            <td class="p-3">
+              <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${d.type === 'PDF' ? 'bg-[#FDF0F1] text-[#931D2D]' : 'bg-[#E6F1ED] text-[#064234]'}">
+                ${escapeHtml(d.type)}
               </span>
             </td>
-            <td class="p-2.5 text-slate-500">${d.size_kb} KB</td>
-            <td class="p-2.5 font-semibold text-slate-700">${d.chunks} Chunks</td>
-            <td class="p-2.5 text-right">
-              <a href="/api/admin/knowledge-base/download/${d.filename}" target="_blank" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-bold border border-slate-200 transition inline-flex items-center space-x-1">
-                <i data-lucide="external-link" class="w-3 h-3"></i>
+            <td class="p-3 text-[#4A4F4B] font-mono tabular-nums">${escapeHtml(d.size_kb)} KB</td>
+            <td class="p-3 font-semibold text-[#111312] font-mono tabular-nums">${escapeHtml(d.chunks)} Chunks</td>
+            <td class="p-3 text-right">
+              <a href="/api/admin/knowledge-base/download/${encodeURIComponent(d.filename)}" target="_blank" class="px-2.5 py-1 bg-[#ECEEE9] hover:bg-[#E1E3DE] text-[#111312] rounded text-xs font-semibold transition inline-flex items-center space-x-1">
+                <i data-lucide="external-link" class="w-3 h-3" aria-hidden="true"></i>
                 <span>Buka Berkas</span>
               </a>
             </td>
           </tr>
         `).join('');
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-rose-500">Gagal memuat dokumen.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-[#931D2D]">Gagal memuat dokumen.</td></tr>`;
       }
-      lucide.createIcons();
+      initAdminLucide();
     }
 
     async function handleKnowledgeUpload(e) {
@@ -1103,43 +1753,156 @@
       const fileInput = document.getElementById('knowledge-file-input');
       if (!fileInput.files || fileInput.files.length === 0) return;
 
-      const file = fileInput.files[0];
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', fileInput.files[0]);
 
       const statusEl = document.getElementById('kb-upload-status');
       const btn = document.getElementById('btn-upload-kb');
       btn.disabled = true;
-      btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Mengindeks...</span>`;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin" aria-hidden="true"></i><span>Mengindeks...</span>`;
       statusEl.classList.add('hidden');
 
       try {
-        const resp = await fetch('/api/admin/knowledge-base/upload', {
-          method: 'POST',
-          body: formData
-        });
-
+        const resp = await fetch('/api/admin/knowledge-base/upload', { method: 'POST', body: formData });
         const res = await resp.json();
         if (resp.ok && res.success) {
-          statusEl.textContent = `✓ ${res.message}`;
-          statusEl.className = 'text-[10px] text-emerald-600 font-semibold block';
+          statusEl.textContent = res.message;
+          statusEl.className = 'text-xs text-[#064234] font-semibold block mt-2';
           fileInput.value = '';
           loadKnowledgeFiles();
         } else {
           statusEl.textContent = `Gagal: ${res.detail || 'Terjadi kesalahan saat unggah.'}`;
-          statusEl.className = 'text-[10px] text-rose-600 font-semibold block';
+          statusEl.className = 'text-xs text-[#931D2D] font-semibold block mt-2';
         }
       } catch (err) {
         statusEl.textContent = 'Gagal mengunggah dokumen. Silakan coba kembali.';
-        statusEl.className = 'text-[10px] text-rose-600 font-semibold block';
+        statusEl.className = 'text-xs text-[#931D2D] font-semibold block mt-2';
       } finally {
         btn.disabled = false;
-        btn.innerHTML = `<i data-lucide="upload" class="w-3.5 h-3.5"></i><span>Indeks ke RAG</span>`;
-        lucide.createIcons();
+        btn.innerHTML = `<i data-lucide="upload" class="w-3.5 h-3.5" aria-hidden="true"></i><span>Unggah Dokumen</span>`;
+        initAdminLucide();
       }
     }
 
-    // Initial Load
+    function showUsersAlert(msg, isError) {
+      const el = document.getElementById('users-modal-alert');
+      if (!el) return;
+      el.className = isError
+        ? 'p-3 rounded-md text-xs font-medium bg-[#FDF0F1] border border-[#F3C4C9] text-[#931D2D]'
+        : 'p-3 rounded-md text-xs font-medium bg-[#E6F1ED] border border-[#B7D9CF] text-[#064234]';
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    async function loadAdminUsers() {
+      const tbody = document.getElementById('registered-users-body');
+      const sysBox = document.getElementById('system-users-list');
+      if (!tbody || !sysBox) return;
+      tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-[#5F645F]">Memuat daftar akun...</td></tr>';
+
+      try {
+        const resp = await fetch('/api/admin/users');
+        if (resp.status === 401) { window.location.href = '/login'; return; }
+        const data = await resp.json();
+        if (!resp.ok || !data.success) {
+          tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-[#931D2D]">Hanya Administrator Sistem yang memiliki akses manajemen akun.</td></tr>';
+          return;
+        }
+
+        const users = data.registered_users || [];
+        if (users.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-[#5F645F]">Belum ada pengguna terdaftar melalui formulir pendaftaran.</td></tr>';
+        } else {
+          const roleOptions = [
+            { val: 'applicant', label: 'Pengguna (applicant)' },
+            { val: 'kyc_reviewer', label: 'Reviewer KYC' },
+            { val: 'compliance_officer', label: 'Pejabat Kepatuhan' },
+            { val: 'system_admin', label: 'Administrator' },
+          ];
+          tbody.innerHTML = users.map((u, idx) => {
+            const optsHtml = roleOptions.map(o =>
+              `<option value="${o.val}" ${u.role === o.val ? 'selected' : ''}>${o.label}</option>`
+            ).join('');
+            const statusBadge = u.is_active
+              ? '<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#E6F1ED] text-[#064234]">Aktif</span>'
+              : '<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FDF0F1] text-[#931D2D]">Nonaktif</span>';
+            const toggleLabel = u.is_active ? 'Nonaktifkan' : 'Aktifkan';
+            return `
+              <tr class="hover:bg-[#F6F7F5]">
+                <td class="p-3 font-semibold text-[#111312]">${escapeHtml(u.username)}</td>
+                <td class="p-3 text-[#4A4F4B]">${escapeHtml(u.full_name || '-')}</td>
+                <td class="p-3 font-mono text-[#4A4F4B] tabular-nums">${escapeHtml(u.nik_masked || '-')}</td>
+                <td class="p-3">
+                  <select id="role-select-${idx}" aria-label="Pilih role untuk ${escapeHtml(u.username)}" class="px-2 py-1 border border-[#D1D5CE] rounded text-xs bg-white">
+                    ${optsHtml}
+                  </select>
+                </td>
+                <td class="p-3">${statusBadge}</td>
+                <td class="p-3 text-right space-x-1.5 whitespace-nowrap">
+                  <button type="button" onclick="saveUserRole('${encodeURIComponent(u.username)}', 'role-select-${idx}')" class="px-2.5 py-1 bg-[#0A5C48] hover:bg-[#074737] text-white rounded text-xs font-semibold">Simpan Role</button>
+                  <button type="button" onclick="toggleUserActive('${encodeURIComponent(u.username)}', ${!u.is_active})" class="px-2.5 py-1 bg-[#ECEEE9] hover:bg-[#E1E3DE] text-[#111312] rounded text-xs font-semibold">${toggleLabel}</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        const sysAccounts = data.system_accounts || [];
+        sysBox.innerHTML = sysAccounts.map(acc => `
+          <div class="p-3 flex items-center justify-between">
+            <div>
+              <span class="font-semibold text-[#111312] block">${escapeHtml(acc.username)}</span>
+              <span class="text-[11px] text-[#5F645F]">${escapeHtml(acc.role)}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#E6F1ED] text-[#064234]">Aktif (.env)</span>
+          </div>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-[#931D2D]">Gagal memuat daftar akun.</td></tr>';
+      }
+    }
+
+    async function saveUserRole(encodedUsername, selectId) {
+      const roleVal = document.getElementById(selectId).value;
+      try {
+        const resp = await fetch(`/api/admin/users/${encodedUsername}/access`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: roleVal })
+        });
+        const data = await resp.json();
+        if (resp.ok && data.success) {
+          showUsersAlert(`Peran akun ${data.user.username} diperbarui menjadi ${data.user.role}.`, false);
+          loadAdminUsers();
+        } else {
+          showUsersAlert(data.detail || 'Gagal memperbarui peran.', true);
+        }
+      } catch (err) {
+        showUsersAlert('Gagal menghubungi server.', true);
+      }
+    }
+
+    async function toggleUserActive(encodedUsername, nextActive) {
+      try {
+        const resp = await fetch(`/api/admin/users/${encodedUsername}/access`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ is_active: nextActive })
+        });
+        const data = await resp.json();
+        if (resp.ok && data.success) {
+          showUsersAlert(`Status akun ${data.user.username} diperbarui.`, false);
+          loadAdminUsers();
+        } else {
+          showUsersAlert(data.detail || 'Gagal memperbarui status.', true);
+        }
+      } catch (err) {
+        showUsersAlert('Gagal menghubungi server.', true);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initAdminLucide);
+    window.addEventListener('load', initAdminLucide);
     loadDashboardData();
   </script>
 

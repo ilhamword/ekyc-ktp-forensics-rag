@@ -189,6 +189,86 @@ def verify_region_consistency(
     }
 
 
+def validate_nik_structure(nik: str) -> Dict[str, Any]:
+    """
+    Memvalidasi format 16-digit NIK, kode tanggal lahir (+40 perempuan),
+    nomor seri non-nol, serta validitas kode wilayah 6-digit Kemendagri.
+    """
+    clean_nik = "".join(c for c in str(nik or "").strip() if c.isdigit())
+    if len(clean_nik) != 16:
+        return {
+            "is_valid": False,
+            "nik": clean_nik,
+            "nik_masked": "-",
+            "reason": "NIK wajib terdiri dari tepat 16 digit angka.",
+        }
+
+    reg_info = parse_nik_region(clean_nik)
+    if not reg_info.get("is_region_valid"):
+        return {
+            "is_valid": False,
+            "nik": clean_nik,
+            "nik_masked": f"{clean_nik[:6]}******{clean_nik[-4:]}",
+            "region": reg_info,
+            "reason": f"Kode wilayah 6-digit NIK ({clean_nik[:6]}) tidak terdaftar pada master Kemendagri.",
+        }
+
+    try:
+        dd_raw = int(clean_nik[6:8])
+        mm = int(clean_nik[8:10])
+    except ValueError:
+        return {
+            "is_valid": False,
+            "nik": clean_nik,
+            "nik_masked": f"{clean_nik[:6]}******{clean_nik[-4:]}",
+            "region": reg_info,
+            "reason": "Format tanggal lahir pada digit ke-7 sampai ke-10 NIK tidak valid.",
+        }
+
+    is_female = 41 <= dd_raw <= 71
+    is_male = 1 <= dd_raw <= 31
+    if not (is_male or is_female) or not (1 <= mm <= 12):
+        return {
+            "is_valid": False,
+            "nik": clean_nik,
+            "nik_masked": f"{clean_nik[:6]}******{clean_nik[-4:]}",
+            "region": reg_info,
+            "reason": "Kode tanggal atau bulan lahir pada NIK berada di luar rentang kalender yang sah.",
+        }
+
+    day = dd_raw - 40 if is_female else dd_raw
+    max_days = {
+        1: 31, 2: 29, 3: 31, 4: 30, 5: 31, 6: 30,
+        7: 31, 8: 31, 9: 30, 10: 31, 11: 30, 12: 31,
+    }
+    if day > max_days.get(mm, 31):
+        return {
+            "is_valid": False,
+            "nik": clean_nik,
+            "nik_masked": f"{clean_nik[:6]}******{clean_nik[-4:]}",
+            "region": reg_info,
+            "reason": "Tanggal lahir yang dikodekan dalam NIK tidak valid untuk bulan tersebut.",
+        }
+
+    if clean_nik[12:16] == "0000":
+        return {
+            "is_valid": False,
+            "nik": clean_nik,
+            "nik_masked": f"{clean_nik[:6]}******{clean_nik[-4:]}",
+            "region": reg_info,
+            "reason": "Nomor urut pendaftaran NIK (4 digit terakhir) tidak valid.",
+        }
+
+    return {
+        "is_valid": True,
+        "nik": clean_nik,
+        "nik_masked": f"{clean_nik[:6]}******{clean_nik[-4:]}",
+        "gender": "Perempuan" if is_female else "Laki-laki",
+        "region": reg_info,
+        "reason": f"NIK valid terdaftar pada wilayah {reg_info['formatted_region']}.",
+    }
+
+
 if __name__ == "__main__":
     stats = get_dataset_stats()
     print(f"=== DATASET KEMENDAGRI AKTIF: {stats} ===")
