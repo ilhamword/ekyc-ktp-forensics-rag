@@ -36,7 +36,7 @@ flowchart LR
   DOCS["POJK & UU PDP Corpus (PDF + Markdown)"]
   WH["Core Banking Webhook (HMAC-SHA256 & Masked NIK)"]
   ADM["RBAC Compliance & Reviewer Portal (/admin)"]
-  LLM["Cloud LLM Provider (Azure OpenAI / Gemini / OpenAI - Zero PII)"]
+  LLM["LLM Synthesis (Local Ollama hermes3:3b / Azure OpenAI Zero-PII Fallback)"]
 
   UI -->|KTP Image| CV
   CAM -->|3 Selfie Frames| LIVE
@@ -62,7 +62,7 @@ flowchart LR
   RAG -.->|Policy + Totals Only| LLM
 ```
 
-![On-Premise e-KYC System Architecture](docs/images/ekyc-process-flow.png)
+![VerifID Indonesia Hybrid e-KYC Architecture](docs/images/ekyc-process-flow.png)
 
 ### Visual Walkthrough (Privacy-Sanitized Showcase)
 
