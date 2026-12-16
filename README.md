@@ -4,8 +4,6 @@ A privacy-first, hybrid Indonesian identity verification (**e-KYC**) and regulat
 
 All KTP document images, OCR extraction, 5-point aligned facial embeddings, 2D FFT / ELA forensics, and 3-stage active liveness checks run **100% locally** by default with zero cloud image leakage, paired with a **PII-isolated Hybrid Compliance RAG Copilot**, a **Customer-Scoped RAG Assistant**, and a **Hermes Diagnostic Agent** citing verified Indonesian banking & data-protection statutes (**POJK No. 8 Tahun 2023**, **POJK No. 12/POJK.01/2017 jo. POJK No. 23/POJK.01/2019**, **POJK No. 11/POJK.03/2022**, **SEOJK No. 29/SEOJK.03/2022**, and **UU No. 27 Tahun 2022 / UU PDP**).
 
-> Companion Open-Source Synthetic Data Quality Sandbox: [`ekyc-compliance-ssot-rag`](https://github.com/ilhamword/ekyc-compliance-ssot-rag)
-
 ---
 
 ## Hybrid System Architecture
@@ -61,8 +59,6 @@ flowchart LR
   HERMES <-->|Trace & Review Action| ADM
   RAG -.->|Policy + Totals Only| LLM
 ```
-
-![VerifID Indonesia Hybrid e-KYC Architecture](docs/images/ekyc-process-flow.png)
 
 ### Visual Walkthrough (Privacy-Sanitized Showcase)
 
