@@ -99,14 +99,60 @@ flowchart LR
       <sub><b>Hermes 3B Diagnostic Agent Drawer (Zero PII 4-Tool Trace)</b></sub>
     </td>
   </tr>
+</table>
+
+### Complete RAG Conversation Sequences (Zero-Clip Multi-Part Captures)
+
+#### A. Admin Compliance RAG Copilot (`FAISS 384-D` + `hermes3:3b` — Full 5-Part Trace)
+<table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/images/07_admin_rag_copilot.png" alt="Grounded Compliance RAG Copilot & FAISS Knowledge Base" /><br />
-      <sub><b>Admin Compliance RAG Copilot (FAISS + <code>hermes3:3b</code>)</b></sub>
+      <img src="docs/images/07_admin_rag_copilot_1.png" alt="Admin RAG Part 1: Question & POJK 8/2023 Opening" /><br />
+      <sub><b>Part 1:</b> Question &amp; Opening (<code>POJK No. 8/2023</code> Anti-Spoofing)</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/images/09_user_rag_assistant.png" alt="Customer-Scoped RAG Assistance & Self-Status Lookup" /><br />
-      <sub><b>Customer-Scoped RAG Assistant (Zero Cross-User PII)</b></sub>
+      <img src="docs/images/07_admin_rag_copilot_2.png" alt="Admin RAG Part 2: Passive & Active Liveness Stages" /><br />
+      <sub><b>Part 2:</b> Passive Liveness (Laplacian/YCrCb) &amp; Active 3-Stage Guide</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/07_admin_rag_copilot_3.png" alt="Admin RAG Part 3: MAR, Kemendagri & FaceNet Intro" /><br />
+      <sub><b>Part 3:</b> Mouth Aspect Ratio, Kemendagri Validation &amp; Two-Factor Pillars</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/07_admin_rag_copilot_4.png" alt="Admin RAG Part 4: FaceNet Thresholds & Legal References" /><br />
+      <sub><b>Part 4:</b> Biometric Thresholds (<code>L2 &lt;= 0.85</code>, <code>Cosine &gt;= 0.60</code>) &amp; Legal Clauses</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/images/07_admin_rag_copilot_5.png" width="60%" alt="Admin RAG Part 5: Active Model Label & FAISS Source Chips" /><br />
+      <sub><b>Part 5:</b> Closing Statutory Citations, <code>Local Ollama (hermes3:3b RAG)</code> Badge &amp; Source Chunks</sub>
+    </td>
+  </tr>
+</table>
+
+#### B. Customer Self-Help RAG Assistant (Status Lookup + UU PDP — Full 4-Part Trace)
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/09_user_rag_assistant_1.png" alt="User RAG Part 1: KYC Status Query & Summary" /><br />
+      <sub><b>Part 1:</b> Self-Status Query (<code>KYC-1EBE4CBE</code>, Status <code>APPROVED</code>)</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/09_user_rag_assistant_2.png" alt="User RAG Part 2: Biometric Scores & UU PDP Query" /><br />
+      <sub><b>Part 2:</b> Scores Recap &amp; UU No. 27/2022 (UU PDP) Question Opening</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/09_user_rag_assistant_3.png" alt="User RAG Part 3: Local FaceNet Embedding Safeguards" /><br />
+      <sub><b>Part 3:</b> Local Embedding Isolation &amp; L2 Rejection Guardrail</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/09_user_rag_assistant_4.png" alt="User RAG Part 4: Closing POJK Retention & Privacy Citations" /><br />
+      <sub><b>Part 4:</b> Closing Citation (<code>POJK 11/2022 Pasal 54(2)</code> &amp; <code>POJK 8/2023 Pasal 63(1)</code>)</sub>
     </td>
   </tr>
 </table>
